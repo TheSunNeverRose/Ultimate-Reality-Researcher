@@ -96,10 +96,10 @@ If an upstream proposition remains unresolved, dependent conclusions inherit tha
 
 Different AI roles approach the same question from different directions:
 
-* **Researcher** — searches for arguments, evidence, and relevant sources.
-* **Skeptic** — actively attempts to find weaknesses, counterarguments, and unsupported assumptions.
-* **Alternative Analyst** — investigates competing explanations and interpretations.
-* **Synthesizer** — integrates the competing analyses while preserving unresolved disagreements.
+* **Researcher** - searches for arguments, evidence, and relevant sources.
+* **Skeptic** - actively attempts to find weaknesses, counterarguments, and unsupported assumptions.
+* **Alternative Analyst** - investigates competing explanations and interpretations.
+* **Synthesizer** - integrates the competing analyses while preserving unresolved disagreements.
 
 The goal is not simply to make multiple agents agree.
 
@@ -255,31 +255,31 @@ A hypothetical investigation might begin with:
 The system could then investigate:
 
 ```text
-P1 — Is a necessary reality metaphysically possible?
+P1 - Is a necessary reality metaphysically possible?
         │
         ▼
-P2 — Is a necessary reality required?
+P2 - Is a necessary reality required?
         │
         ▼
-P3 — Would such a reality be conscious?
+P3 - Would such a reality be conscious?
         │
         ▼
-P4 — Would consciousness imply intelligence?
+P4 - Would consciousness imply intelligence?
         │
         ▼
-P5 — Would intelligence imply agency?
+P5 - Would intelligence imply agency?
         │
         ▼
-P6 — Would agency imply personhood?
+P6 - Would agency imply personhood?
         │
         ▼
-P7 — Would a personal ultimate reality possess moral properties?
+P7 - Would a personal ultimate reality possess moral properties?
         │
         ▼
-P8 — Could such a reality communicate with humans?
+P8 - Could such a reality communicate with humans?
         │
         ▼
-P9 — Can any historical revelation be justified?
+P9 - Can any historical revelation be justified?
 ```
 
 The exact structure depends on the research question.
@@ -328,11 +328,11 @@ The project is designed to operate using freely available resources where possib
 
 Current components include:
 
-* **Python** — research and orchestration backend
-* **Google Gemini API** — AI reasoning and agent roles
-* **DuckDuckGo / Wikipedia** — research retrieval
-* **SQLite** — local research persistence
-* **React / TypeScript** — dashboard and interface components
+* **Python** - research and orchestration backend
+* **Google Gemini API** - AI reasoning and agent roles
+* **DuckDuckGo / Wikipedia** - research retrieval
+* **SQLite** - local research persistence
+* **React / TypeScript** - dashboard and interface components
 
 The project is designed around **free-tier usage**, although API availability and provider limits can change over time.
 
