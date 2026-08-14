@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Ultimate Reality Researcher",
+  "description": "An autonomous research agent and interactive dashboard investigating ultimate reality from first principles using non-paid Gemini models, DuckDuckGo web search, multi-agent adversarial evaluation, and SQLite persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
