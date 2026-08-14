@@ -229,7 +229,7 @@ Built with:
 **Start exploring:**
 
 ```bash
-git clone https://github.com/yourusername/ultimate-reality-researcher
+git clone https://github.com/TheSunNeverRose/ultimate-reality-researcher
 cd ultimate-reality-researcher
 pip install -r requirements.txt
 python main.py --report
