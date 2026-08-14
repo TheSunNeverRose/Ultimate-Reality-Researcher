@@ -1,236 +1,552 @@
 # Ultimate Reality Researcher
 
-**A fully autonomous philosophical research agent that systematically investigates, from first principles, the most rationally justified account of ultimate reality.**
+**An open-source, adversarial AI research system for investigating foundational questions about reality, consciousness, metaphysics, morality, and religion.**
+
+Ultimate Reality Researcher is designed for questions where the answer cannot simply be looked up.
+
+Instead of asking one AI for an opinion, the system decomposes a large philosophical question into smaller propositions, researches those propositions independently, subjects them to adversarial criticism, tracks their dependencies, compares competing explanations, and produces a transparent research report.
+
+> **The goal is not to make the AI "declare the truth." The goal is to make its reasoning, evidence, assumptions, uncertainty, and disagreements inspectable.**
 
 ---
 
-## 📖 Overview
+## What makes it different?
 
-The **Ultimate Reality Researcher** is a multi-agent AI system designed to investigate foundational metaphysical questions through adversarial debate, evidence tracking, and transparent scoring. It operates on a strict **$0 budget**, using only free-tier APIs and local processing.
-
-The system runs **12 structured research stages**, from "Why does anything exist?" to "Which worldview is most justified?" — all while maintaining strict epistemic neutrality and proposition-by-proposition dependency tracking.
-
----
-
-## 🎯 What It Does
-
-| Feature | Description |
-|:---|:---|
-| **Multi-Agent Debate** | Four AI agents (Researcher, Skeptic, Alternative Analyst, Synthesizer) argue and refine conclusions |
-| **12-Stage Curriculum** | Progresses from contingency/cosmology to comparative religion and final synthesis |
-| **Proposition Chain Separation** | Never conflates $P_1$ (Necessary Reality) with $P_2$ (Consciousness) with $P_3$ (Intelligence), etc. |
-| **14-Dimension Scoring** | Evaluates 20 worldviews across coherence, explanatory power, empirical compatibility, and more |
-| **Inerrancy Defeater** | Applies automatic penalties to traditions claiming absolute textual perfection when flaws are found |
-| **Full Transparency** | Generates comprehensive 25+ section Markdown reports with all arguments, scores, and transcripts |
-
----
-
-## 🏗️ Architecture
+Most AI research agents are designed around a simple pattern:
 
 ```text
-Ultimate Reality Researcher
-│
-├── main.py             # CLI entry point
-├── config.py           # System configuration & stage definitions
-├── memory.py           # SQLite persistence engine
-├── sources.py          # Free web search (DuckDuckGo, Wikipedia)
-├── evidence.py         # Evidence ledger & reliability scoring
-├── hypotheses.py       # Proposition chain (P1-P8) & worldview evaluators
-├── prompts.py          # Structured templates for 4 adversarial roles
-├── researcher.py       # Multi-agent runner & rate-limit handler
-├── report.py           # 25+ section Markdown report compiler
-├── server.ts           # Express backend (port 3000)
-├── src/                # React dashboard UI
-├── data/               # SQLite database storage
-├── reports/            # Generated Markdown reports
-└── requirements.txt    # Python dependencies
+Question → Search → Summarize → Answer
 ```
+
+Ultimate Reality Researcher uses a different approach:
+
+```text
+                         RESEARCH QUESTION
+                                │
+                                ▼
+                    ┌─────────────────────┐
+                    │ Proposition Engine  │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                     DEPENDENCY ANALYSIS
+                               │
+              ┌────────────────┼────────────────┐
+              ▼                ▼                ▼
+         Researcher         Skeptic        Alternative
+              │                │                │
+              └────────────────┼────────────────┘
+                               ▼
+                         SYNTHESIZER
+                               │
+                               ▼
+                       EPISTEMIC AUDIT
+                               │
+                               ▼
+                      NEXT PROPOSITION
+                               │
+                               ▼
+                         FINAL REPORT
+```
+
+The central idea is **dependency-aware reasoning**.
+
+For example, a system investigating the existence of God should not automatically jump from:
+
+> "A necessary reality exists"
+
+to:
+
+> "Therefore a personal God exists."
+
+Instead, the system can investigate the intermediate propositions separately:
+
+```text
+Necessary Reality
+       │
+       ▼
+Conscious?
+       │
+       ▼
+Intelligent?
+       │
+       ▼
+Agent?
+       │
+       ▼
+Personal?
+       │
+       ▼
+Morally Perfect?
+       │
+       ▼
+Capable of Revelation?
+       │
+       ▼
+Specific Religious Claim?
+```
+
+If an upstream proposition remains unresolved, dependent conclusions inherit that uncertainty rather than being silently treated as established.
 
 ---
 
-## 🚀 Getting Started
+# Core Features
 
-### 1. Clone & Install
+### 🔬 Multi-Agent Adversarial Research
+
+Different AI roles approach the same question from different directions:
+
+* **Researcher** — searches for arguments, evidence, and relevant sources.
+* **Skeptic** — actively attempts to find weaknesses, counterarguments, and unsupported assumptions.
+* **Alternative Analyst** — investigates competing explanations and interpretations.
+* **Synthesizer** — integrates the competing analyses while preserving unresolved disagreements.
+
+The goal is not simply to make multiple agents agree.
+
+The goal is to make them **challenge one another**.
+
+---
+
+### 🧩 Proposition Dependency Tracking
+
+Large philosophical questions are decomposed into smaller claims.
+
+Each proposition can have:
+
+* supporting evidence
+* opposing evidence
+* arguments
+* counterarguments
+* confidence
+* dependencies
+* unresolved objections
+* source references
+* epistemic status
+
+A proposition can therefore be evaluated independently while remaining connected to the propositions it depends upon.
+
+This prevents conclusions from silently outrunning their premises.
+
+---
+
+### ⚔️ Adversarial Examination
+
+Research is not considered complete simply because an agent finds supporting evidence.
+
+The system deliberately searches for:
+
+* counterexamples
+* contradictory evidence
+* alternative interpretations
+* logical weaknesses
+* questionable assumptions
+* competing philosophical arguments
+* source-quality problems
+
+A conclusion that survives serious criticism is treated differently from one that has only been supported by a single line of reasoning.
+
+---
+
+### 📚 Source and Evidence Tracking
+
+Research sources are recorded rather than disappearing into a final AI response.
+
+The system tracks evidence and bibliography information so that claims can be inspected and independently verified.
+
+The objective is to make the research process **auditable**, rather than producing an opaque answer.
+
+---
+
+### 📊 Comparative Worldview Analysis
+
+The system can compare competing philosophical and religious worldviews across multiple dimensions.
+
+The comparison framework currently evaluates worldviews across **14 dimensions**, allowing the system to examine more than one question at a time.
+
+Importantly, numerical scores are treated as outputs of the project's methodology rather than objective measurements of truth.
+
+---
+
+### 🧠 Epistemic Dependency Handling
+
+One of the central safeguards of the system is dependency-aware uncertainty.
+
+If:
+
+```text
+P1 → P2 → P3 → P4
+```
+
+and P1 remains unresolved, the system should not treat P4 as independently established simply because an agent produced a convincing argument for it.
+
+Dependent propositions can instead be marked as unresolved or affected by an **ungrounded dependency**.
+
+This makes the distinction between:
+
+> "This argument exists"
+
+and:
+
+> "This argument has actually been established"
+
+explicit.
+
+---
+
+### 📝 Automated Research Reports
+
+A completed research cycle can produce a structured report containing information such as:
+
+* research question
+* proposition hierarchy
+* proposition status
+* evidence
+* counterevidence
+* agent analyses
+* adversarial criticism
+* alternative explanations
+* source bibliography
+* worldview comparisons
+* unresolved questions
+* final synthesis
+
+The system preserves the research process instead of reducing everything to one final paragraph.
+
+---
+
+# Research Philosophy
+
+Ultimate Reality Researcher is built around a simple principle:
+
+> **A conclusion should not receive more certainty than its premises justify.**
+
+The system therefore attempts to distinguish between several different things:
+
+### Evidence
+
+What sources or arguments support a proposition?
+
+### Argument
+
+What reasoning connects the evidence to the proposition?
+
+### Objection
+
+What reasons exist against that argument?
+
+### Dependency
+
+What other propositions must be established before this proposition can be meaningfully supported?
+
+### Status
+
+How strongly does the available research justify the proposition under the project's methodology?
+
+This distinction is especially important for philosophical questions because many disagreements are not actually about the final conclusion. They are about **earlier assumptions in the reasoning chain**.
+
+---
+
+# Example Research Structure
+
+A hypothetical investigation might begin with:
+
+> **Does ultimate reality contain a necessary foundation?**
+
+The system could then investigate:
+
+```text
+P1 — Is a necessary reality metaphysically possible?
+        │
+        ▼
+P2 — Is a necessary reality required?
+        │
+        ▼
+P3 — Would such a reality be conscious?
+        │
+        ▼
+P4 — Would consciousness imply intelligence?
+        │
+        ▼
+P5 — Would intelligence imply agency?
+        │
+        ▼
+P6 — Would agency imply personhood?
+        │
+        ▼
+P7 — Would a personal ultimate reality possess moral properties?
+        │
+        ▼
+P8 — Could such a reality communicate with humans?
+        │
+        ▼
+P9 — Can any historical revelation be justified?
+```
+
+The exact structure depends on the research question.
+
+The important point is that **each step is investigated rather than assumed**.
+
+---
+
+# Research Pipeline
+
+A typical research cycle follows a staged process:
+
+```text
+1. Define the question
+        ↓
+2. Generate propositions
+        ↓
+3. Establish dependencies
+        ↓
+4. Gather evidence
+        ↓
+5. Analyze arguments
+        ↓
+6. Run adversarial criticism
+        ↓
+7. Search for alternatives
+        ↓
+8. Evaluate source quality
+        ↓
+9. Reassess proposition status
+        ↓
+10. Compare competing explanations
+        ↓
+11. Audit epistemic dependencies
+        ↓
+12. Generate final synthesis
+```
+
+The system can preserve state between research cycles using local storage.
+
+---
+
+# Technology
+
+The project is designed to operate using freely available resources where possible.
+
+Current components include:
+
+* **Python** — research and orchestration backend
+* **Google Gemini API** — AI reasoning and agent roles
+* **DuckDuckGo / Wikipedia** — research retrieval
+* **SQLite** — local research persistence
+* **React / TypeScript** — dashboard and interface components
+
+The project is designed around **free-tier usage**, although API availability and provider limits can change over time.
+
+---
+
+# Installation
+
+Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/ultimate-reality-researcher
-cd ultimate-reality-researcher
+git clone https://github.com/TheSunNeverRose/Ultimate-Reality-Researcher.git
+cd Ultimate-Reality-Researcher
+```
+
+Install the Python dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 2. Run the Research Agent
+Configure the required API credentials according to the configuration instructions.
 
-To run the full autonomous research loop:
+Then start a research cycle:
 
 ```bash
 python main.py
 ```
 
-This will execute all 12 research stages, running adversarial debates and storing results in the SQLite database.
-
-### 3. Generate the Final Report
-
-After research completes, generate the comprehensive Markdown report:
-
-```bash
-python main.py --report
-```
-
-The report will be saved to the `reports/` directory with a timestamp in the filename.
-
-### 4. Run a Single Cycle (Development)
-
-To run just one research cycle:
+For a single research cycle:
 
 ```bash
 python main.py --once
 ```
 
-### 5. Launch the Web Dashboard
+To generate a report from the stored research:
 
 ```bash
-npm run dev
-```
-
-Then open `http://localhost:3000` in your browser to view the interactive dashboard.
-
----
-
-## 🔒 Free-Tier & Rate Limit Defense
-
-The system is designed to operate **entirely on free-tier services**:
-
-- **LLM**: Google GenAI free tier (`gemini-3.6-flash`)
-- **Search**: DuckDuckGo (no API key required) + Wikipedia REST API
-- **Database**: Local SQLite (no cloud costs)
-
-When rate limits or context errors occur, the agent automatically:
-
-| Protection | Behavior |
-|:---|:---|
-| **HTTP 429** | Exponential backoff: 5s → 10s → 20s → 40s → 80s |
-| **HTTP 413** | Automatic prompt compression (40% size reduction) |
-| **Memory Explosion** | SQLite disk persistence prevents in-memory bloat |
-| **API Failure** | Graceful degradation with state preservation |
-
----
-
-## 📊 What the Report Contains
-
-The final report is a comprehensive, 25+ section Markdown document including:
-
-| Section | Content |
-|:---|:---|
-| **Executive Summary** | Core findings and epistemic audit |
-| **Epistemic Glossary** | Clear definitions of all confidence terms |
-| **Scoring Methodology** | Full 14-dimension formula with weights |
-| **Proposition Chain Analysis** | P1–P8 dependency tracking |
-| **Worldview Rankings** | All 20 frameworks with scores (0–100) |
-| **Score Evolution** | How scores changed across research stages |
-| **Debate Transcripts** | Full round-by-round agent debates |
-| **Red-Team Attacks** | Adversarial stress-test transcripts |
-| **Inerrancy Penalties** | Documented textual/historical flaws |
-| **Mapped Bibliography** | Sources tied to specific propositions |
-
----
-
-## 🧠 How It Works
-
-### The Proposition Chain ($P_1 	o P_8$)
-
-The system enforces strict dependency tracking:
-
-$$P_1 \text{ (Necessary Reality)} \implies P_2 \text{ (Consciousness)} \implies P_3 \text{ (Intelligence)} \implies P_4 \text{ (Agency)} \implies P_5 \text{ (Personhood)} \implies P_6 \text{ (Moral Perfection)} \implies P_7 \text{ (Communication)} \implies P_8 \text{ (Historical Tradition)}$$
-
-If $P_1$ is `UNDETERMINED`, **all** downstream propositions are automatically marked `UNGROUNDED_DEPENDENCY`. No unwarranted inferences are made.
-
-### The 14 Scoring Dimensions
-
-| Dimension | Weight | Description |
-|:---|:---:|:---|
-| Metaphysical Coherence | 1.5 | Freedom from internal contradiction |
-| Explanatory Scope | 1.5 | Breadth of phenomena accounted for |
-| Internal Consistency | 1.2 | Lack of mutually incompatible doctrines |
-| Parsimony / Simplicity | 1.2 | Occam's razor |
-| Empirical Compatibility | 1.2 | Consistency with established science |
-| Consciousness Explanation | 1.0 | Resolution of the Hard Problem |
-| Cosmological Explanation | 1.0 | Account of cosmic boundary conditions |
-| Moral Fact Grounding | 0.8 | Grounding for objective moral values |
-| Fine-Tuning Account | 0.8 | Account for physical constant calibration |
-| Problem of Evil Resolution | 0.8 | Solution to evidential suffering |
-| Epistemic Modesty | 0.6 | Avoidance of dogmatic over-claiming |
-| Historical / Textual Support | 0.6 | Manuscript reliability |
-| Controversial Assumptions | -1.0 | Penalty for unverified axioms |
-| Unresolved Core Problems | -1.0 | Penalty for fatal paradoxes |
-
-### The Four Agent Roles
-
-| Agent | Role |
-|:---|:---|
-| **RESEARCHER** | Extracts claims and primary evidence |
-| **SKEPTIC** | Attacks assumptions and identifies flaws |
-| **ALTERNATIVE ANALYST** | Evaluates parsimony across rival worldviews |
-| **SYNTHESIZER** | Combines perspectives and updates conclusions |
-
----
-
-## 📁 Generated Reports
-
-Reports are saved to `reports/` with filenames like:
-
-```text
-report_2026-08-14_16-13-26.md
-```
-
-Each report includes a full methodological audit, making every conclusion transparent and reproducible.
-
----
-
-## 🔧 Requirements
-
-- Python 3.8+
-- Node.js (for web dashboard)
-- Google GenAI API key (free tier)
-- Internet connection for DuckDuckGo/Wikipedia searches
-
----
-
-## 🧪 Sample Output
-
-**Top-Ranked Worldview:** Classical Theism (81.5/100)
-
-**Key Finding:** While Classical Theism ranks highest on explanatory power and coherence, the foundational proposition $P_1$ (Necessary Reality) remains `UNDETERMINED`. All conclusions are philosophical, not empirical.
-
-**Inerrancy Impact:** Traditions claiming absolute textual perfection dropped from ~80 to ~17 after documented flaws were identified (Genesis contradictions, Sana'a Palimpsest, Documentary Hypothesis).
-
----
-
-## 🏷️ License
-
-MIT — Use freely, modify, and distribute.
-
----
-
-## 🙏 Acknowledgments
-
-Built with:
-- Google GenAI Gemini Flash (free tier)
-- DuckDuckGo Search
-- Wikipedia REST API
-- SQLite
-- React + Express for the dashboard
-
----
-
-*Philosophical argument mapping. Adversarial testing. Transparent scoring. Zero budget.*
-
----
-
-**Start exploring:**
-
-```bash
-git clone https://github.com/TheSunNeverRose/ultimate-reality-researcher
-cd ultimate-reality-researcher
-pip install -r requirements.txt
 python main.py --report
 ```
+
+> **Note:** API providers may impose free-tier quotas, rate limits, or availability restrictions.
+
+---
+
+# Project Structure
+
+```text
+Ultimate-Reality-Researcher/
+│
+├── main.py
+├── researcher.py
+├── hypotheses.py
+├── evidence.py
+├── sources.py
+├── report.py
+│
+├── tests/
+│
+├── reports/
+│
+├── dashboard/
+│
+├── examples/
+│
+├── requirements.txt
+├── package.json
+├── LICENSE
+└── README.md
+```
+
+The exact structure may evolve as the project develops.
+
+---
+
+# Methodological Safeguards
+
+The project is designed to make methodological assumptions visible rather than pretending they do not exist.
+
+In particular:
+
+* Agent agreement is **not** treated as proof.
+* Numerical scores are **not** treated as objective measurements of truth.
+* AI-generated claims require source and argument examination.
+* Unresolved premises can propagate uncertainty to dependent propositions.
+* Alternative explanations are explicitly investigated.
+* Counterarguments are actively sought.
+* Historical or religious claims are not accepted merely because they are asserted.
+* Conclusions can remain unresolved when the evidence does not justify a stronger position.
+
+The system therefore aims for **epistemic transparency**, not an impossible guarantee of perfect neutrality.
+
+---
+
+# Limitations
+
+This project is an experimental AI research system.
+
+It has important limitations.
+
+### Large language models can be wrong
+
+Agents may hallucinate sources, misunderstand arguments, misrepresent philosophical positions, or produce persuasive but invalid reasoning.
+
+Research results should therefore be independently verified.
+
+### Search coverage is incomplete
+
+The system cannot guarantee that it has found every relevant argument, source, or scholarly position.
+
+### Scoring involves methodological choices
+
+The dimensions, weights, and scoring mechanisms are constructed by the project. They should not be interpreted as universally objective measurements.
+
+### Philosophical questions are difficult to quantify
+
+Some arguments resist numerical representation. Scores are intended as analytical tools, not mathematical proof.
+
+### Agent consensus is not truth
+
+If every AI agent reaches the same conclusion, they can still all be wrong.
+
+### The system does not guarantee neutrality
+
+The project attempts to reduce hidden assumptions and expose methodological choices, but no research framework is completely free of assumptions.
+
+---
+
+# Why This Project Exists
+
+Questions about ultimate reality are unusually difficult to investigate.
+
+They often combine:
+
+* metaphysics
+* logic
+* epistemology
+* philosophy of mind
+* ethics
+* cosmology
+* history
+* philosophy of religion
+
+A single AI response can easily collapse all of these into a confident paragraph.
+
+Ultimate Reality Researcher was created to experiment with a different approach:
+
+> **Break the question apart. Investigate the pieces. Attack the conclusions. Track the dependencies. Preserve the uncertainty. Then see what remains.**
+
+The system is not intended to replace philosophers, researchers, or independent judgment.
+
+It is an experiment in whether AI can be used to make complex philosophical investigation **more structured, adversarial, transparent, and reproducible**.
+
+---
+
+# Contributing
+
+Contributions are welcome, especially those that challenge the methodology.
+
+Useful contributions include:
+
+* identifying logical weaknesses
+* improving source retrieval
+* improving agent roles
+* identifying bias
+* proposing alternative proposition structures
+* improving scoring methodology
+* adding tests
+* improving report generation
+* improving the interface
+* reproducing research results
+* finding hallucinated or incorrectly represented sources
+
+If you believe the system handles a philosophical argument incorrectly, **open an issue and explain why**.
+
+Methodological criticism is particularly valuable to this project.
+
+---
+
+# Research Challenge
+
+Have a difficult question?
+
+Try giving the system one.
+
+Examples:
+
+* Is the universe metaphysically necessary?
+* Can an infinite regress of causes exist?
+* Does consciousness require something beyond physical processes?
+* Can objective morality exist independently of God?
+* Does a necessary reality have to be intelligent?
+* Does intelligence imply agency?
+* Can a personal God be established from metaphysics alone?
+* Can revelation be rationally justified?
+* Which competing worldview best explains the available evidence?
+
+The interesting question is not whether the AI can produce an answer.
+
+It is whether the answer **survives the investigation**.
+
+---
+
+# License
+
+See [LICENSE](LICENSE) for the project's license.
+
+---
+
+## Status
+
+**Experimental / active development**
+
+The system is functional but remains an evolving research framework.
+
+Expect changes to the architecture, methodology, scoring system, and research pipeline as the project is tested and criticized.
+
+**If you find a flaw in the methodology, that's useful. Open an issue.**
