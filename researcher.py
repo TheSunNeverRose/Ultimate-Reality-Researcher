@@ -28,11 +28,6 @@ from prompts import (
 from debate import DebateEngine
 from methodology import REVIEW_PATH, build_methodology_review, methodology_summary
 
-try:
-    from google import genai
-except ImportError:
-    genai = None
-
 class LLMProvider:
     """Provider abstraction layer enforcing FREE_MODE, tracking offline fallback, and handling rate limits."""
 
@@ -40,48 +35,18 @@ class LLMProvider:
         self.model_name = model_name
         self.provider_name = "gemini-free"
         validate_free_mode(self.model_name, self.provider_name)
-        self.ai_client = None
         self.used_offline_fallback = False
-        self._init_client()
-
-    def _init_client(self):
-        """Initializes server-side Google GenAI SDK if API key available."""
-        api_key = os.getenv("GEMINI_API_KEY")
-        if api_key and genai is not None:
-            try:
-                self.ai_client = genai.Client(
-                    api_key=api_key,
-                    # The configured gemini-flash-latest alias is available on
-                    # v1beta; google-genai 3.x otherwise defaults to stable v1.
-                    http_options={
-                        'api_version': 'v1beta',
-                        'headers': {'User-Agent': 'aistudio-build'}
-                    }
-                )
-            except Exception as e:
-                print(f"[LLMProvider Warning] GenAI client init: {e}")
+        self.active_provider = None
 
     def generate(self, prompt: str, system_instruction: str = SYSTEM_INSTRUCTION) -> str:
         """
         Executes generation via Gemini SDK or REST API, with immediate fast fallback
         to ensure instantaneous, non-blocking execution across all research cycles.
         """
-        if self.ai_client:
-            try:
-                response = self.ai_client.models.generate_content(
-                    model=self.model_name,
-                    contents=prompt,
-                    config={"system_instruction": system_instruction, "temperature": 0.7}
-                )
-                if response and hasattr(response, "text") and response.text:
-                    return response.text
-            except Exception as e:
-                print(f"[LLMProvider SDK Notice] {e}")
-
         api_key = os.getenv("GEMINI_API_KEY")
         if api_key:
             try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:generateContent?key={api_key}"
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:generateContent"
                 payload = {
                     "contents": [{"parts": [{"text": prompt}]}],
                     "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -93,18 +58,55 @@ class LLMProvider:
                 req = urllib.request.Request(
                     url,
                     data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json"}
+                    headers={"Content-Type": "application/json", "x-goog-api-key": api_key}
                 )
-                with urllib.request.urlopen(req, timeout=3.0) as response:
+                with urllib.request.urlopen(req, timeout=20.0) as response:
                     res_json = json.loads(response.read().decode("utf-8"))
                     candidates = res_json.get("candidates", [])
                     if candidates and "content" in candidates[0]:
                         parts = candidates[0]["content"].get("parts", [])
                         if parts and "text" in parts[0]:
+                            self.active_provider = "Gemini"
                             return parts[0]["text"]
             except Exception as e:
-                pass
+                print(f"[LLMProvider] Gemini REST unavailable ({type(e).__name__}); trying configured fallback.")
 
+        nvidia_key = os.getenv("NVIDIA_API_KEY")
+        if nvidia_key:
+            try:
+                nvidia_model = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+                payload = {
+                    "model": nvidia_model,
+                    "messages": [
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": prompt},
+                    ],
+                    "temperature": 0.7,
+                    "max_tokens": 4096,
+                    "stream": False,
+                }
+                req = urllib.request.Request(
+                    "https://integrate.api.nvidia.com/v1/chat/completions",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={
+                        "Authorization": f"Bearer {nvidia_key}",
+                        "Content-Type": "application/json",
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=60.0) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                choices = result.get("choices", [])
+                if choices:
+                    content = choices[0].get("message", {}).get("content")
+                    if isinstance(content, str) and content.strip():
+                        self.active_provider = "NVIDIA NIM"
+                        print(f"[LLMProvider] Gemini unavailable; using NVIDIA NIM ({nvidia_model}).")
+                        return content
+                print("[LLMProvider] NVIDIA NIM returned no message content.")
+            except Exception as e:
+                print(f"[LLMProvider] NVIDIA NIM unavailable ({type(e).__name__}); using explicit offline fallback.")
+
+        self.active_provider = "offline"
         self.used_offline_fallback = True
         return self._offline_fallback_response(prompt)
 
