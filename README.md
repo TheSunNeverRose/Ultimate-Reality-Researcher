@@ -362,17 +362,34 @@ Reports already present in `reports/` predate these safeguards. They are preserv
 Clone the repository:
 
 ```bash
-git clone https://github.com/TheSunNeverRose/Ultimate-Reality-Researcher.git
+git clone -b codex/rigorous-research-overhaul https://github.com/TheSunNeverRose/Ultimate-Reality-Researcher.git
 cd Ultimate-Reality-Researcher
 ```
 
-Install the Python dependencies:
+Create a virtual environment. The Python research engine uses the standard library, so installing requirements is quick. On Windows PowerShell, call the virtual environment's Python directly; activation is optional and can be blocked by local script policy:
 
-```bash
-pip install -r requirements.txt
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Configure the required API credentials according to the configuration instructions.
+Set the Gemini and NVIDIA API keys in the current PowerShell window (obtain keys from their provider sites; never commit them to the repository). At each prompt, paste the key after PowerShell asks for it, then press Enter:
+
+```powershell
+$env:GEMINI_API_KEY = Read-Host "Paste Gemini API key"
+$env:NVIDIA_API_KEY = Read-Host "Paste NVIDIA API key"
+```
+
+Gemini is tried first. If it is unavailable, the app calls NVIDIA NIM's OpenAI-compatible chat completions endpoint. The NVIDIA fallback model defaults to `nvidia/nemotron-3.5-super-vl-120b-a12b`; set `$env:NVIDIA_MODEL` to a model enabled for your NVIDIA API key if needed. NVIDIA currently lists serverless endpoints as free for development, subject to provider access and limits. If both providers fail, the run is marked unavailable and stops rather than inventing a result.
+
+Run the preliminary methods review, then one substantive research cycle:
+
+```powershell
+.\.venv\Scripts\python.exe main.py --methods
+.\.venv\Scripts\python.exe main.py --once
+```
+
+Repeat `--once` to run additional cycles. Use `python main.py` to keep the research loop running, `python main.py --report` to export a report, or `python main.py --reset` to start over (this removes the local research database).
 
 Then start a research cycle:
 

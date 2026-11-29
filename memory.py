@@ -606,7 +606,12 @@ class ResearchMemory:
             cursor = conn.cursor()
             if existing:
                 q_id = existing["id"]
-                times_inv = existing["times_investigated"] + (1 if status in ("ACTIVE", "RESOLVED", "RESOLVED_AFFIRMED", "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "PARTIALLY_RESOLVED") else 0)
+                investigated_statuses = (
+                    "ACTIVE", "PARTIALLY_RESOLVED", "RESOLVED", "RESOLVED_AFFIRMED",
+                    "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "CONTESTED",
+                    "INSUFFICIENT_EVIDENCE", "UNDETERMINED"
+                )
+                times_inv = existing["times_investigated"] + (1 if status in investigated_statuses else 0)
                 cursor.execute("""
                     UPDATE questions SET
                         stage = ?,
@@ -632,7 +637,11 @@ class ResearchMemory:
                 conn.commit()
                 return {**existing, "stage": stage, "status": status, "times_investigated": times_inv}
             else:
-                times_inv = 1 if status in ("ACTIVE", "RESOLVED", "RESOLVED_AFFIRMED", "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "PARTIALLY_RESOLVED") else 0
+                times_inv = 1 if status in (
+                    "ACTIVE", "PARTIALLY_RESOLVED", "RESOLVED", "RESOLVED_AFFIRMED",
+                    "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "CONTESTED",
+                    "INSUFFICIENT_EVIDENCE", "UNDETERMINED"
+                ) else 0
                 cursor.execute("""
                     INSERT INTO questions (stage, question, status, times_investigated, last_investigated, confidence, supporting_evidence, counterevidence, open_questions)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -998,10 +1007,10 @@ class ResearchMemory:
             conn.commit()
 
     def get_worldviews(self) -> List[Dict[str, Any]]:
-        """Returns leaderboard of worldviews."""
+        """Returns the candidate inventory in neutral alphabetical order."""
         with self._get_connection() as conn:
             cursor = conn.cursor()
-              cursor.execute("SELECT * FROM worldviews ORDER BY name COLLATE NOCASE ASC")
+            cursor.execute("SELECT * FROM worldviews ORDER BY name COLLATE NOCASE ASC")
             return [dict(row) for row in cursor.fetchall()]
 
     def update_worldview(self, name: str, score: float, status: str, power: str, coherence: str, evidence: str, objections: str, criteria_scores: str = "", disconfirmation: str = "", plausibility: float = 70.0, coherence_score: float = 75.0, faith_sufficiency_score: float = 60.0, rank: str = "VIABLE_ALTERNATIVE", min_score: float = 60.0, max_score: float = 80.0):

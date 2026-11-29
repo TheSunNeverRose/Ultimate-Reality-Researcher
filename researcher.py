@@ -12,6 +12,7 @@ import json
 import re
 import random
 import urllib.request
+import urllib.error
 from typing import Dict, Any, List, Optional, Tuple
 from config import (
     FREE_MODE, DEFAULT_MODEL, FALLBACK_MODEL, ResearchStage, ConfidenceLevel,
@@ -28,55 +29,46 @@ from prompts import (
 from debate import DebateEngine
 from methodology import REVIEW_PATH, build_methodology_review, methodology_summary
 
-try:
-    from google import genai
-except ImportError:
-    genai = None
-
 class LLMProvider:
-    """Provider abstraction layer enforcing FREE_MODE, tracking offline fallback, and handling rate limits."""
+    """Try Gemini, then NVIDIA NIM, and mark unavailable only if both fail."""
 
     def __init__(self, model_name: str = DEFAULT_MODEL):
         self.model_name = model_name
         self.provider_name = "gemini-free"
         validate_free_mode(self.model_name, self.provider_name)
-        self.ai_client = None
         self.used_offline_fallback = False
-        self._init_client()
+        self.active_provider = None
+        self._gemini_disabled = False
+        self._nvidia_disabled = False
 
-    def _init_client(self):
-        """Initializes server-side Google GenAI SDK if API key available."""
-        api_key = os.getenv("GEMINI_API_KEY")
-        if api_key and genai is not None:
-            try:
-                self.ai_client = genai.Client(
-                    api_key=api_key,
-                    http_options={'headers': {'User-Agent': 'aistudio-build'}}
-                )
-            except Exception as e:
-                print(f"[LLMProvider Warning] GenAI client init: {e}")
+    @staticmethod
+    def _http_error_detail(error: urllib.error.HTTPError) -> str:
+        """Show a short provider error without logging request headers or credentials."""
+        try:
+            payload = json.loads(error.read().decode("utf-8", errors="replace"))
+            if isinstance(payload, dict):
+                detail = payload.get("error", payload.get("detail", payload))
+                if isinstance(detail, dict):
+                    detail = detail.get("message", detail.get("detail", detail.get("code", "")))
+                message = str(detail)
+            else:
+                message = str(payload)
+        except Exception:
+            message = ""
+        message = re.sub(r"nvapi-[A-Za-z0-9_-]+", "[redacted]", message)
+        message = re.sub(r"AQ\.[A-Za-z0-9_-]+", "[redacted]", message)
+        message = " ".join(message.split())
+        return f"HTTP {error.code}" + (f": {message[:240]}" if message else "")
 
     def generate(self, prompt: str, system_instruction: str = SYSTEM_INSTRUCTION) -> str:
         """
-        Executes generation via Gemini SDK or REST API, with immediate fast fallback
-        to ensure instantaneous, non-blocking execution across all research cycles.
+        Call Gemini with a bounded timeout, then NVIDIA NIM if configured.
+        Return an explicit unavailable response if neither provider succeeds.
         """
-        if self.ai_client:
-            try:
-                response = self.ai_client.models.generate_content(
-                    model=self.model_name,
-                    contents=prompt,
-                    config={"system_instruction": system_instruction, "temperature": 0.7}
-                )
-                if response and hasattr(response, "text") and response.text:
-                    return response.text
-            except Exception as e:
-                print(f"[LLMProvider SDK Notice] {e}")
-
         api_key = os.getenv("GEMINI_API_KEY")
-        if api_key:
+        if api_key and not self._gemini_disabled:
             try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:generateContent?key={api_key}"
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:generateContent"
                 payload = {
                     "contents": [{"parts": [{"text": prompt}]}],
                     "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -88,18 +80,63 @@ class LLMProvider:
                 req = urllib.request.Request(
                     url,
                     data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json"}
+                    headers={"Content-Type": "application/json", "x-goog-api-key": api_key}
                 )
-                with urllib.request.urlopen(req, timeout=3.0) as response:
+                with urllib.request.urlopen(req, timeout=20.0) as response:
                     res_json = json.loads(response.read().decode("utf-8"))
                     candidates = res_json.get("candidates", [])
                     if candidates and "content" in candidates[0]:
                         parts = candidates[0]["content"].get("parts", [])
                         if parts and "text" in parts[0]:
+                            self.active_provider = "Gemini"
                             return parts[0]["text"]
+            except urllib.error.HTTPError as e:
+                self._gemini_disabled = True
+                print(f"[LLMProvider] Gemini REST unavailable ({self._http_error_detail(e)}); skipping it for the rest of this run.")
             except Exception as e:
-                pass
+                self._gemini_disabled = True
+                print(f"[LLMProvider] Gemini REST unavailable ({type(e).__name__}); skipping it for the rest of this run.")
 
+        nvidia_key = os.getenv("NVIDIA_API_KEY")
+        if nvidia_key and not self._nvidia_disabled:
+            try:
+                nvidia_model = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+                payload = {
+                    "model": nvidia_model,
+                    "messages": [
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": prompt},
+                    ],
+                    "temperature": 0.7,
+                    "max_tokens": 4096,
+                    "stream": False,
+                }
+                req = urllib.request.Request(
+                    "https://integrate.api.nvidia.com/v1/chat/completions",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={
+                        "Authorization": f"Bearer {nvidia_key}",
+                        "Content-Type": "application/json",
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=60.0) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                choices = result.get("choices", [])
+                if choices:
+                    content = choices[0].get("message", {}).get("content")
+                    if isinstance(content, str) and content.strip():
+                        self.active_provider = "NVIDIA NIM"
+                        print(f"[LLMProvider] Gemini unavailable; using NVIDIA NIM ({nvidia_model}).")
+                        return content
+                print("[LLMProvider] NVIDIA NIM returned no message content.")
+            except urllib.error.HTTPError as e:
+                self._nvidia_disabled = True
+                print(f"[LLMProvider] NVIDIA NIM unavailable ({self._http_error_detail(e)}); skipping it for the rest of this run.")
+            except Exception as e:
+                self._nvidia_disabled = True
+                print(f"[LLMProvider] NVIDIA NIM unavailable ({type(e).__name__}); skipping it for the rest of this run.")
+
+        self.active_provider = "offline"
         self.used_offline_fallback = True
         return self._offline_fallback_response(prompt)
 
@@ -231,7 +268,11 @@ class UltimateRealityResearcher:
             print("\n[Preliminary Methods Review] Completed and saved to data/research_methodology.json")
             retrieval = review.get("retrieval", {})
             print(f"Sources retrieved: {retrieval.get('retrieved', 0)}; accepted: {retrieval.get('accepted', 0)}")
-            return {"stage": "PRELIMINARY_METHODS", "methodology_review": review}
+            return {
+                "stage": "PRELIMINARY_METHODS",
+                "methodology_review": review,
+                "is_offline_fallback": int(getattr(self.provider, "used_offline_fallback", False)),
+            }
 
         state = self.memory.get_session_state()
         cycle_num = state.get("cycle_count", 0) + 1
@@ -299,6 +340,15 @@ class UltimateRealityResearcher:
                 q_status = "RESOLVED"
             else:
                 q_status = "UNDETERMINED"
+
+        is_offline_fallback = bool(getattr(self.provider, "used_offline_fallback", False))
+        if is_offline_fallback:
+            # Source retrieval can succeed while every model call fails. Do not
+            # preserve an AI-generated verdict or mistake retrieved sources for
+            # a completed synthesis.
+            confidence = "UNDETERMINED"
+            q_status = "INSUFFICIENT_EVIDENCE"
+            conclusion = "AI analysis was unavailable during this cycle. Retrieved sources are retained, but no research synthesis was produced."
 
         # 7. Update Question Record in SQLite
         self.memory.add_or_update_question(
@@ -381,7 +431,7 @@ class UltimateRealityResearcher:
         a_rounds = [t["content"] for t in transcript if t.get("agent") == "Agent A"]
         b_rounds = [t["content"] for t in transcript if t.get("agent") == "Agent B"]
 
-        is_offline_fallback = 1 if getattr(self.provider, "used_offline_fallback", False) else 0
+        is_offline_fallback = int(is_offline_fallback)
 
         # 11. Build Cycle Checkpoint Record
         cycle_record = {
