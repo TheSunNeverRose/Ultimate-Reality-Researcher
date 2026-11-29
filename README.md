@@ -362,17 +362,31 @@ Reports already present in `reports/` predate these safeguards. They are preserv
 Clone the repository:
 
 ```bash
-git clone https://github.com/TheSunNeverRose/Ultimate-Reality-Researcher.git
+git clone -b codex/rigorous-research-overhaul https://github.com/TheSunNeverRose/Ultimate-Reality-Researcher.git
 cd Ultimate-Reality-Researcher
 ```
 
-Install the Python dependencies:
+Create a virtual environment and install the one required Python package. On Windows PowerShell, call the virtual environment's Python directly; activation is optional and can be blocked by local script policy:
 
-```bash
-pip install -r requirements.txt
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Configure the required API credentials according to the configuration instructions.
+Set a Gemini API key in the current PowerShell window (obtain one from Google AI Studio; do not commit it to the repository):
+
+```powershell
+$env:GEMINI_API_KEY = "your-key"
+```
+
+Run the preliminary methods review, then one substantive research cycle:
+
+```powershell
+.\.venv\Scripts\python.exe main.py --methods
+.\.venv\Scripts\python.exe main.py --once
+```
+
+Repeat `--once` to run additional cycles. Use `python main.py` to keep the research loop running, `python main.py --report` to export a report, or `python main.py --reset` to start over (this removes the local research database).
 
 Then start a research cycle:
 

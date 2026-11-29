@@ -998,10 +998,10 @@ class ResearchMemory:
             conn.commit()
 
     def get_worldviews(self) -> List[Dict[str, Any]]:
-        """Returns leaderboard of worldviews."""
+        """Returns the candidate inventory in neutral alphabetical order."""
         with self._get_connection() as conn:
             cursor = conn.cursor()
-              cursor.execute("SELECT * FROM worldviews ORDER BY name COLLATE NOCASE ASC")
+            cursor.execute("SELECT * FROM worldviews ORDER BY name COLLATE NOCASE ASC")
             return [dict(row) for row in cursor.fetchall()]
 
     def update_worldview(self, name: str, score: float, status: str, power: str, coherence: str, evidence: str, objections: str, criteria_scores: str = "", disconfirmation: str = "", plausibility: float = 70.0, coherence_score: float = 75.0, faith_sufficiency_score: float = 60.0, rank: str = "VIABLE_ALTERNATIVE", min_score: float = 60.0, max_score: float = 80.0):
