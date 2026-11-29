@@ -117,7 +117,10 @@ def main():
         while not memory.is_stage_fully_explored(curr_stage):
             c_num = memory.get_session_state().get("cycle_count", 0) + 1
             print(f">>> Running Stage Cycle (Global Cycle {c_num}) <<<")
-            researcher.run_cycle()
+            record = researcher.run_cycle()
+            if record.get("is_offline_fallback"):
+                print("[Stopping Engine] AI service unavailable. Stopping this stage run to avoid repeating offline cycles.")
+                return
             time.sleep(1)
         print(f"\nStage {curr_stage} exploration fully completed!")
         return
@@ -141,7 +144,10 @@ def main():
 
             c_num = state.get("cycle_count", 0) + 1
             print(f"\n>>> Running Curriculum Cycle {c_num} (Stage: {state.get('current_stage')}) <<<")
-            researcher.run_cycle()
+            record = researcher.run_cycle()
+            if record.get("is_offline_fallback"):
+                print("[Stopping Engine] AI service unavailable. Stop and retry the curriculum later.")
+                break
             time.sleep(1)
         return
 
@@ -160,7 +166,14 @@ def main():
 
             if record.get("stage") == "PRELIMINARY_METHODS":
                 print("[TEST MODE] Preliminary methods review recorded; substantive cycles start next run.\n")
+                if record.get("is_offline_fallback"):
+                    print("[TEST MODE] AI service unavailable. Stopping before substantive research.\n")
+                    break
                 continue
+
+            if record.get("is_offline_fallback"):
+                print("[TEST MODE] AI service unavailable. Stopping to avoid repeated offline cycles.\n")
+                break
             
             # Diagnostic summary line
             sources = memory.get_all_sources(limit=20)
@@ -191,7 +204,10 @@ def main():
             current_cycle = state.get("cycle_count", 0) + 1
             print(f"Starting research cycle {current_cycle}...")
             
-            researcher.run_cycle()
+            record = researcher.run_cycle()
+            if record.get("is_offline_fallback"):
+                print("\n[Stopping Engine] AI service unavailable. Cycle saved as insufficient evidence; retry later when service is available.")
+                break
 
             # Check explicit stopping criteria
             stop, stop_reason = researcher.check_stopping_criteria(current_cycle)

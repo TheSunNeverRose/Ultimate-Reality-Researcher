@@ -236,7 +236,11 @@ class UltimateRealityResearcher:
             print("\n[Preliminary Methods Review] Completed and saved to data/research_methodology.json")
             retrieval = review.get("retrieval", {})
             print(f"Sources retrieved: {retrieval.get('retrieved', 0)}; accepted: {retrieval.get('accepted', 0)}")
-            return {"stage": "PRELIMINARY_METHODS", "methodology_review": review}
+            return {
+                "stage": "PRELIMINARY_METHODS",
+                "methodology_review": review,
+                "is_offline_fallback": int(getattr(self.provider, "used_offline_fallback", False)),
+            }
 
         state = self.memory.get_session_state()
         cycle_num = state.get("cycle_count", 0) + 1
@@ -304,6 +308,15 @@ class UltimateRealityResearcher:
                 q_status = "RESOLVED"
             else:
                 q_status = "UNDETERMINED"
+
+        is_offline_fallback = bool(getattr(self.provider, "used_offline_fallback", False))
+        if is_offline_fallback:
+            # Source retrieval can succeed while every model call fails. Do not
+            # preserve an AI-generated verdict or mistake retrieved sources for
+            # a completed synthesis.
+            confidence = "UNDETERMINED"
+            q_status = "INSUFFICIENT_EVIDENCE"
+            conclusion = "AI analysis was unavailable during this cycle. Retrieved sources are retained, but no research synthesis was produced."
 
         # 7. Update Question Record in SQLite
         self.memory.add_or_update_question(
@@ -386,7 +399,7 @@ class UltimateRealityResearcher:
         a_rounds = [t["content"] for t in transcript if t.get("agent") == "Agent A"]
         b_rounds = [t["content"] for t in transcript if t.get("agent") == "Agent B"]
 
-        is_offline_fallback = 1 if getattr(self.provider, "used_offline_fallback", False) else 0
+        is_offline_fallback = int(is_offline_fallback)
 
         # 11. Build Cycle Checkpoint Record
         cycle_record = {

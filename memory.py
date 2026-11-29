@@ -606,7 +606,12 @@ class ResearchMemory:
             cursor = conn.cursor()
             if existing:
                 q_id = existing["id"]
-                times_inv = existing["times_investigated"] + (1 if status in ("ACTIVE", "RESOLVED", "RESOLVED_AFFIRMED", "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "PARTIALLY_RESOLVED") else 0)
+                investigated_statuses = (
+                    "ACTIVE", "PARTIALLY_RESOLVED", "RESOLVED", "RESOLVED_AFFIRMED",
+                    "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "CONTESTED",
+                    "INSUFFICIENT_EVIDENCE", "UNDETERMINED"
+                )
+                times_inv = existing["times_investigated"] + (1 if status in investigated_statuses else 0)
                 cursor.execute("""
                     UPDATE questions SET
                         stage = ?,
@@ -632,7 +637,11 @@ class ResearchMemory:
                 conn.commit()
                 return {**existing, "stage": stage, "status": status, "times_investigated": times_inv}
             else:
-                times_inv = 1 if status in ("ACTIVE", "RESOLVED", "RESOLVED_AFFIRMED", "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "PARTIALLY_RESOLVED") else 0
+                times_inv = 1 if status in (
+                    "ACTIVE", "PARTIALLY_RESOLVED", "RESOLVED", "RESOLVED_AFFIRMED",
+                    "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "CONTESTED",
+                    "INSUFFICIENT_EVIDENCE", "UNDETERMINED"
+                ) else 0
                 cursor.execute("""
                     INSERT INTO questions (stage, question, status, times_investigated, last_investigated, confidence, supporting_evidence, counterevidence, open_questions)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
