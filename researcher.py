@@ -29,7 +29,7 @@ from debate import DebateEngine
 from methodology import REVIEW_PATH, build_methodology_review, methodology_summary
 
 class LLMProvider:
-    """Provider abstraction layer enforcing FREE_MODE, tracking offline fallback, and handling rate limits."""
+    """Try Gemini, then NVIDIA NIM, and mark unavailable only if both fail."""
 
     def __init__(self, model_name: str = DEFAULT_MODEL):
         self.model_name = model_name
@@ -40,8 +40,8 @@ class LLMProvider:
 
     def generate(self, prompt: str, system_instruction: str = SYSTEM_INSTRUCTION) -> str:
         """
-        Executes generation via Gemini SDK or REST API, with immediate fast fallback
-        to ensure instantaneous, non-blocking execution across all research cycles.
+        Call Gemini with a bounded timeout, then NVIDIA NIM if configured.
+        Return an explicit unavailable response if neither provider succeeds.
         """
         api_key = os.getenv("GEMINI_API_KEY")
         if api_key:
