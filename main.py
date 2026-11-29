@@ -6,6 +6,7 @@ Ultimate Reality research agent. Gracefully handles CTRL+C interrupts.
 """
 
 import sys
+import os
 import time
 import signal
 import argparse
@@ -58,6 +59,7 @@ def main():
     parser.add_argument("--reset", action="store_true", help="Reset research database to initial state")
     parser.add_argument("--audit", action="store_true", help="Run database source audit and clean low relevance entries")
     parser.add_argument("--report", action="store_true", help="Generate final markdown report and exit")
+    parser.add_argument("--methods", action="store_true", help="Refresh the preliminary research-methods review")
     parser.add_argument("--web", action="store_true", help="Run background worker for web interface")
     parser.add_argument("--test-mode", action="store_true", help="Run test mode (15-20 cycles) with detailed cycle logs")
     parser.add_argument("--cycles", type=int, default=15, help="Number of cycles to run (default: 15)")
@@ -66,15 +68,25 @@ def main():
     if args.reset:
         print("Resetting research session database...")
         from config import DB_PATH
+        from methodology import REVIEW_PATH
         if os.path.exists(DB_PATH):
             os.remove(DB_PATH)
             print("Previous database cleared.")
+        if os.path.exists(REVIEW_PATH):
+            os.remove(REVIEW_PATH)
+            print("Previous methods review cleared; it will be refreshed before the next research cycle.")
         memory = ResearchMemory()
         print("Fresh database initialized with all 12 stages and default questions.")
         return
 
     memory = ResearchMemory()
     researcher = UltimateRealityResearcher(memory)
+
+    if args.methods:
+        from methodology import build_methodology_review
+        review = build_methodology_review(researcher.provider, refresh=True)
+        print(f"Methods review refreshed. Sources retrieved: {review.get('retrieval', {}).get('retrieved', 0)}")
+        return
 
     if args.audit:
         print("Executing Database Source Audit & Quality Verification...")
@@ -145,6 +157,10 @@ def main():
             c_num = state.get("cycle_count", 0) + 1
             print(f">>> TEST CYCLE {i+1}/{max_c} (Global Cycle {c_num}) <<<")
             record = researcher.run_cycle()
+
+            if record.get("stage") == "PRELIMINARY_METHODS":
+                print("[TEST MODE] Preliminary methods review recorded; substantive cycles start next run.\n")
+                continue
             
             # Diagnostic summary line
             sources = memory.get_all_sources(limit=20)

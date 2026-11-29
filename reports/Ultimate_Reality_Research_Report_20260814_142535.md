@@ -1,3 +1,5 @@
+> **ARCHIVED LEGACY OUTPUT — NOT VERIFIED RESEARCH.** This report predates the methods-first and evidence safeguards. Its offline-generated claims, citations, conclusions, and worldview scores may be unsupported or fabricated. Retained for historical inspection only; do not rely on it as a current finding.
+
 # Ultimate Reality Research Report
 *Epistemic Audit, Philosophical Argument Simulation & Multi-Criteria Evaluation Matrix*
 

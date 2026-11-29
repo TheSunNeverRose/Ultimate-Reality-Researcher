@@ -22,8 +22,8 @@ export const RESEARCH_STAGES = [
   { id: "STAGE_8_MORALITY", name: "8. OBJECTIVE MORALITY", desc: "Moral realism, objective duties, Platonic vs Divine nature." },
   { id: "STAGE_9_EVIL", name: "9. PROBLEM OF EVIL", desc: "Logical & evidential problems of evil, suffering, theodicies." },
   { id: "STAGE_10_REVELATION", name: "10. REVELATION & CLAIMS", desc: "Epistemic conditions of divine revelation, historical-critical tests." },
-  { id: "STAGE_11_COMPARATIVE_RELIGION", name: "11. COMPARATIVE TRADITIONS", desc: "Evaluating Christianity, Islam, Judaism, Hinduism, Buddhism, Deism." },
-  { id: "STAGE_12_FINAL_COMPARISON", name: "12. HOLISTIC COMPARISON", desc: "Comprehensive Bayesian ranking of 18 worldviews & final decision." },
+  { id: "STAGE_11_COMPARATIVE_RELIGION", name: "11. COMPARATIVE TRADITIONS", desc: "Compare diverse religious, Indigenous, philosophical, and nonreligious accounts while preserving internal diversity and their own concepts." },
+  { id: "STAGE_12_FINAL_COMPARISON", name: "12. HOLISTIC COMPARISON", desc: "Compare the recorded arguments, evidence, uncertainties, and unresolved differences." },
 ];
 
 export default function App() {
