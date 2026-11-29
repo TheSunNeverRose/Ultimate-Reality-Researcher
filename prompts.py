@@ -213,7 +213,7 @@ Return valid JSON with keys:
       "coherence": "...",
       "key_evidence": "...",
       "key_objections": "...",
-      "criterion_rationales": {"criterion_name": "cite sources and limits for each scored criterion"},
+      "criterion_rationales": {{"criterion_name": "cite sources and limits for each scored criterion"}},
       "disconfirmation_criteria": "what observation/argument would falsify this model"
     }}
   }}
@@ -465,7 +465,7 @@ Return valid JSON with keys:
   ]
 - "worldview_updates": {{
     "Classical Theism": {{
-      "criterion_rationales": {"criterion_name": "cite sources and limits for each scored criterion"},
+      "criterion_rationales": {{"criterion_name": "cite sources and limits for each scored criterion"}},
       "explanatory_power": "...", "coherence": "...", "key_evidence": "...", "key_objections": "..."
     }}
   }}
