@@ -70,6 +70,7 @@ export interface Worldview {
   min_score?: number;
   max_score?: number;
   disconfirmation_criteria?: string;
+  criteria_scores_json?: string;
 }
 
 export interface DebateTranscriptEntry {

@@ -77,10 +77,19 @@ DEFAULT_STAGE_QUESTIONS: Dict[str, List[str]] = {
         "Does the problem of divine hiddenness weaken the probability of divine revelation?"
     ],
     ResearchStage.STAGE_11_COMPARATIVE_RELIGION.value: [
-        "How do the historical and textual evidence for early Christianity compare with early Islam and Judaism?",
-        "How do Eastern traditions (Advaita Vedanta, Buddhism) compare with Abrahamic monotheism in explanatory power?",
-        "What are the primary philosophical and historical challenges facing Deism, Pantheism, and Secular Naturalism?",
-        "How does Bayesian probability evaluate competing religious hypotheses given total cosmic data?"
+        "How do different Christian traditions understand ultimate reality, and which sources best represent their internal diversity?",
+        "How do Islamic philosophical and theological schools (including Sunni, Shia, and Sufi traditions) reason about divine unity and reality?",
+        "How do Jewish philosophical traditions across periods address creation, divine being, and covenant without treating Judaism as monolithic?",
+        "How do Vedanta schools, including Advaita, Vishishtadvaita, and Dvaita, differ about Brahman, self, and world?",
+        "How do Buddhist Madhyamaka, Yogacara, and other traditions understand emptiness, consciousness, and dependent origination?",
+        "How do Taoist and Confucian traditions discuss the Dao, order, Heaven, and ultimate reality in their historical contexts?",
+        "How do Jain accounts of reality, jiva, ajiva, and non-absolutism compare with other Indian philosophies?",
+        "How do Sikh teachings about Ik Onkar and divine reality relate to their historical and interpretive contexts?",
+        "How do Zoroastrian sources and interpretive traditions understand Ahura Mazda, time, and cosmic conflict?",
+        "How can Indigenous philosophical and religious traditions be researched respectfully through community-authored sources, and where are comparisons inappropriate?",
+        "How do African philosophical traditions, including relational and communitarian accounts of personhood, address existence and spirit?",
+        "What are the primary arguments and limits in secular naturalism, agnosticism, idealism, deism, pantheism, and process metaphysics?",
+        "Where do comparisons across traditions depend on contested translation, category choice, or historical framing?"
     ],
     ResearchStage.STAGE_12_FINAL_COMPARISON.value: [
         "Which worldview (Classical Theism, Naturalism, Deism, Pantheism, Neoplatonism) maximizes explanatory power and parsimony?",
@@ -417,54 +426,46 @@ class ResearchMemory:
                 ("P6A", "Does objective moral realism require a divine nature for grounding?"),
                 ("P6B", "Could objective morality exist independently of God (e.g. Platonic moral realism, naturalism)?"),
                 ("P7", "That reality communicates with human beings via revelation or historical action."),
-                ("P8", "A particular historical religious tradition accurately records that communication.")
+                ("P8", "A particular religious, philosophical, or nonreligious tradition's account of ultimate reality is supported on its own claims and evidence.")
             ]
             for code, statement in propositions_data:
                 cursor.execute("""
                     INSERT OR IGNORE INTO propositions (code, statement) VALUES (?, ?)
                 """, (code, statement))
 
-            # Initialize Worldviews with explicit default baseline scores for plausibility, coherence, faith sufficiency, and rank
+            # Register candidates without preloaded scores, claims, or evaluations.
             default_worldviews_data = [
-                ("Classical Theism", 0.0, "NOT_EVALUATED", "Grounds existence, consciousness, teleology, fine-tuning, and objective morals.", "High internal coherence via divine simplicity and aseity.", "Cosmological contingency, fine-tuning, objective value realism.", "Evidential problem of evil, divine hiddenness, simplicity tension.", 78.0, 85.0, 92.0, "NOT_EVALUATED", 72.0, 89.0),
-                ("Secular Naturalism", 0.0, "NOT_EVALUATED", "High compatibility with physical sciences and empirical observation.", "High logical consistency within physicalist closure.", "Empirical predictive success, biological evolution, quantum field theory.", "Leibnizian contingency (why physical matter exists), Hard Problem of Consciousness.", 88.0, 84.0, 45.0, "NOT_EVALUATED", 72.0, 88.0),
-                ("Neoplatonism", 0.0, "NOT_EVALUATED", "Explains unity, abstract universals, and mathematical order via the One.", "Rigorous metaphysical hierarchy from Undifferentiated One to Nous.", "Mathematical structure of laws, ontological simplicity of the One.", "Difficulty deriving multiplicity/contingency from an unchangeable monad.", 72.0, 86.0, 78.0, "NOT_EVALUATED", 68.0, 84.0),
-                ("Objective Deism", 0.0, "NOT_EVALUATED", "Explains origin and fine-tuning of universe without postulating divine intervention.", "High logical consistency avoiding miraculous interventions.", "Cosmological origin, mathematical elegance of physical laws.", "Lacks personal providence, moral grounding, or historical revelation.", 78.0, 85.0, 55.0, "NOT_EVALUATED", 71.4, 87.4),
-                ("Fundamentalist Dogmatism", 0.0, "NOT_EVALUATED", "Asserts absolute textual inerrancy across ancient religious scriptures.", "Fails multiple empirical, scientific, and internal consistency checks.", "Dogmatic adherence to literal interpretation.", "Overwhelming empirical conflicts and internal contradictions.", 10.0, 15.0, 90.0, "NOT_EVALUATED", 5.0, 20.0),
-                ("Agnosticism", 0.0, "NOT_EVALUATED", "Epistemically modest stance acknowledging boundary of human observation.", "High epistemic consistency avoiding unprovable metaphysics.", "Limits of empirical verification, ongoing debate over ultimate causes.", "Leaves core cosmological and metaphysical questions ungrounded.", 85.0, 88.0, 40.0, "NOT_EVALUATED", 70.0, 86.0),
-                ("Pantheism", 0.0, "NOT_EVALUATED", "Identifies reality/nature with the divine (Spinozist monism).", "High mathematical rigor and ontological monism.", "Conservation laws, seamless physical unity of the cosmos.", "Problem of evil inside divine substance, explaining particular mode distinctions.", 78.0, 84.0, 70.0, "NOT_EVALUATED", 67.0, 83.0),
-                ("Panentheism", 0.0, "NOT_EVALUATED", "World is contained within God while God transcends the world.", "Balances divine immanence with transcendence.", "Relational quantum physics, organic evolutionary emergence.", "Divine dependency on world for actualization compromises absolute aseity.", 72.0, 78.0, 82.0, "NOT_EVALUATED", 65.0, 82.0),
-                ("Idealism", 0.0, "NOT_EVALUATED", "Mind/consciousness is the primary, fundamental substance of reality.", "Completely solves Hard Problem of Consciousness by making mind primary.", "Phenomenological immediacy of consciousness, quantum measurement paradoxes.", "Explaining rigid, shared mathematical laws of the physical world.", 68.0, 86.0, 80.0, "NOT_EVALUATED", 66.0, 82.0),
-                ("Cosmopsychism", 0.0, "NOT_EVALUATED", "The cosmos as a whole is a single unified conscious subject.", "Avoids micro-combination problem of panpsychism.", "Holistic quantum entanglement, cosmic fine-tuning.", "De-combination problem: how individual minds arise from cosmic mind.", 66.0, 78.0, 68.0, "NOT_EVALUATED", 60.0, 78.0),
-                ("Panpsychism", 0.0, "NOT_EVALUATED", "Consciousness is a fundamental property of all physical matter.", "Bridges mind and matter at subatomic level.", "Ubiquity of subjective experience, continuity of nature.", "Combination problem: how micro-experiences form unified macro-conscious selves.", 62.0, 68.0, 50.0, "NOT_EVALUATED", 52.0, 71.0),
-                ("Neutral Monism", 0.0, "NOT_EVALUATED", "Reality consists of a neutral substance that is neither mind nor matter.", "Symmetrical account of physical and mental phenomena.", "Dual-aspect emergence in physics and neuroscience.", "Unknowability of neutral substance; explanatory gap to both mind and matter.", 65.0, 72.0, 42.0, "NOT_EVALUATED", 52.0, 72.0),
-                ("Platonic Realism", 0.0, "NOT_EVALUATED", "Abstract objects, universals, and mathematical truths exist necessarily.", "Robust grounding for logic, mathematics, and objective moral realism.", "Unreasonable effectiveness of mathematics in physics, moral realism.", "Causal inertia of abstract objects (how non-physical Forms interact with matter).", 78.0, 84.0, 65.0, "NOT_EVALUATED", 68.0, 84.0),
-                ("Aristotelian Teleology", 0.0, "NOT_EVALUATED", "Nature is driven by intrinsic final causes and substance-form unity.", "Coherent account of natural development and virtue ethics.", "Biological organization, goal-directed systems in nature.", "Darwinian natural selection explaining apparent design without cosmic intent.", 70.0, 82.0, 72.0, "NOT_EVALUATED", 63.0, 81.0),
-                ("Process Metaphysics", 0.0, "NOT_EVALUATED", "Reality consists of dynamic temporal processes rather than static substances.", "Fits well with modern physics, flux, and relativity theory.", "Quantum temporal state transitions, open universe dynamics.", "Diminished divine omnipotence; inability to guarantee ultimate victory over evil.", 64.0, 72.0, 75.0, "NOT_EVALUATED", 58.0, 76.0),
-                ("Christianity", 0.0, "NOT_EVALUATED", "Incarnational historical revelation, resurrection, and Trinitarian metaphysics.", "High theological sophistication and manuscript attestation.", "Extensive early manuscript record, existential transformation, historical impact.", "Evidential problem of evil, historical exclusive revelation claims.", 74.0, 80.0, 96.0, "NOT_EVALUATED", 70.0, 87.0),
-                ("Islam", 0.0, "NOT_EVALUATED", "Strict monotheism (Tawhid), textual preservation of Quran, absolute divine sovereignty.", "Uncompromising divine unity and logical simplicity.", "Manuscript preservation, textual coherence, profound spiritual discipline.", "Divine voluntarism vs moral realism, balancing predestination with free will.", 78.0, 86.0, 95.0, "NOT_EVALUATED", 74.0, 89.0),
-                ("Judaism", 0.0, "NOT_EVALUATED", "Ethical monotheism, continuous covenantal history, and oral/written Torah tradition.", "Strong covenantal continuity and natural law ethics.", "Continuous historical record, covenantal law, ethical impact.", "Particularity of election vs universal sovereignty, theodicy of covenant suffering.", 76.0, 84.0, 92.0, "NOT_EVALUATED", 71.0, 87.0),
-                ("Hindu Traditions", 0.0, "NOT_EVALUATED", "Brahman-Atman identity, non-dual realization (Advaita), and systematic spiritual paths.", "Deep metaphysical coherence linking individual consciousness to ultimate reality.", "Phenomenology of deep meditation, ancient philosophical texts (Upanishads).", "Status of Maya (illusion) vs physical reality, empirical verification of karma.", 82.0, 86.0, 92.0, "NOT_EVALUATED", 74.0, 90.0),
-                ("Buddhist Metaphysical Traditions", 0.0, "NOT_EVALUATED", "Dependent Origination (Pratītyasamutpāda), Emptiness (Śūnyatā), eradicating suffering.", "Exceptionally high psychological and phenomenological coherence.", "Cognitive science alignment, anti-essentialist physics, meditative verification.", "Paradox of rebirth without an enduring self (Anatta), infinite causal regress.", 88.0, 90.0, 90.0, "NOT_EVALUATED", 80.0, 93.0)
+                (name, 0.0, "NOT_EVALUATED", "", "", "", "", 0.0, 0.0, 0.0, "NOT_EVALUATED", 0.0, 0.0)
+                for name in WORLDVIEWS
             ]
-
             for name, score, status, power, coherence, evidence, objections, plaus, coh_s, faith_s, rank, min_s, max_s in default_worldviews_data:
                 cursor.execute("""
-                    INSERT INTO worldviews (name, score, status, explanatory_power, coherence, key_evidence, key_objections, plausibility, coherence_score, faith_sufficiency_score, rank, min_score, max_score)
+                    INSERT OR IGNORE INTO worldviews (name, score, status, explanatory_power, coherence, key_evidence, key_objections, plausibility, coherence_score, faith_sufficiency_score, rank, min_score, max_score)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(name) DO UPDATE SET
-                        score = excluded.score,
-                        explanatory_power = excluded.explanatory_power,
-                        coherence = excluded.coherence,
-                        key_evidence = excluded.key_evidence,
-                        key_objections = excluded.key_objections,
-                        plausibility = excluded.plausibility,
-                        coherence_score = excluded.coherence_score,
-                        faith_sufficiency_score = excluded.faith_sufficiency_score,
-                        rank = excluded.rank,
-                        min_score = excluded.min_score,
-                        max_score = excluded.max_score
                 """, (name, score, status, power, coherence, evidence, objections, plaus, coh_s, faith_s, rank, min_s, max_s))
+
+            # Older builds stored favorable/unfavorable template descriptions and
+            # metric baselines even while marking views NOT_EVALUATED. Clear only
+            # those unevaluated rows; preserve any criteria-backed user research.
+            cursor.execute("""
+                UPDATE worldviews
+                SET score = 0, explanatory_power = '', coherence = '', key_evidence = '',
+                    key_objections = '', plausibility = 0, coherence_score = 0,
+                    faith_sufficiency_score = 0, rank = 'NOT_EVALUATED',
+                    min_score = 0, max_score = 0
+                WHERE status = 'NOT_EVALUATED' AND COALESCE(criteria_scores_json, '') = ''
+            """)
+
+            # Older releases persisted auto-generated scores without criterion-level
+            # rationales. Keep any prose notes, but neutralize unsupported numeric ranks.
+            cursor.execute("""
+                UPDATE worldviews
+                SET score = 0, status = 'NOT_EVALUATED', criteria_scores_json = '',
+                    rank = 'NOT_EVALUATED', plausibility = 0, coherence_score = 0,
+                    faith_sufficiency_score = 0, min_score = 0, max_score = 0
+                WHERE COALESCE(criteria_scores_json, '') != ''
+                  AND criteria_scores_json NOT LIKE '%"rationales"%'
+            """)
 
             conn.commit()
 

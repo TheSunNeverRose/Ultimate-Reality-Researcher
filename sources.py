@@ -128,9 +128,16 @@ class OpenAlexProvider(BaseSearchProvider):
                     words = sorted(abstract_inv.items(), key=lambda x: min(x[1]))
                     snippet = " ".join([w[0] for w in words[:50]])
                 else:
-                    snippet = f"Peer-reviewed academic work cited {item.get('cited_by_count', 0)} times."
+                    snippet = "Abstract unavailable in the search record; citation count is not a quality assessment."
 
-                stype, rel, is_prim, domain, peer_rev, pub_type, acc_stat = FreeSourceInspector.classify_source_quality(doi, title, {"has_full_text": bool(snippet)})
+                location = item.get("primary_location") or {}
+                venue = location.get("source") or {}
+                metadata = {
+                    "type": item.get("type"), "container_title": venue.get("display_name", ""),
+                    "peer_reviewed": None, "publication_year": item.get("publication_year"),
+                    "is_retracted": item.get("is_retracted", False),
+                }
+                stype, rel, is_prim, domain, peer_rev, pub_type, acc_stat = FreeSourceInspector.classify_source_quality(doi, title, metadata)
                 rel_score = FreeSourceInspector.compute_relevance_score(title, snippet, question_context or query)
 
                 results.append({
@@ -182,7 +189,7 @@ class CrossrefProvider(BaseSearchProvider):
                 if not title_list:
                     continue
                 title = title_list[0]
-                doi_link = item.get("URL") or (f"https://doi.org/{item.get('DOI')}" if item.get("DOI") else "")
+                doi_link = f"https://doi.org/{item.get('DOI')}" if item.get("DOI") else (item.get("URL") or "")
                 publisher = item.get("publisher", "Scholarly Publisher")
                 container = item.get("container-title", ["Academic Journal"])
                 c_name = container[0] if container else publisher
@@ -491,8 +498,7 @@ class SearchProviderManager:
             ArXivProvider(),
             SEPDirectProvider(),
             DuckDuckGoProvider(),
-            WikipediaProvider(),
-            DirectAcademicSourceProvider()
+            WikipediaProvider()
         ]
         self.total_search_attempts = 0
         self.successful_searches = 0
@@ -566,11 +572,8 @@ class FreeSourceInspector:
     def classify_source_quality(url: str, title: str, item_metadata: Optional[Dict[str, Any]] = None) -> Tuple[str, float, bool, str, str, str, str]:
         """
         Classifies a source URL and metadata into strict quality tiers:
-        TIER S: Primary Peer-Reviewed Research Paper in recognized primary academic journals or primary manuscripts (0.98, Primary, Peer-Reviewed)
-        TIER A: Peer-Reviewed Academic Publication / Encyclopedia (SEP/IEP, Oxford/Cambridge UP, JSTOR, Springer) (0.92, Secondary, Peer-Reviewed)
-        TIER B: Scholarly Press / University Monographs / Academic Surveys (0.82, Secondary, Monograph)
-        TIER C: General Reference / Preprints / Wikipedia / Educational (0.60, Reference - NOT Primary Academic!)
-        TIER D: Opinion / Social Media / Blogs (0.30, Unverified)
+        A domain or index is not proof of peer review or source quality. This function
+        classifies publication metadata conservatively; it cannot verify the content.
 
         Returns tuple: (tier_description, reliability_score, is_primary, domain, peer_reviewed_status, publication_type, access_status)
         """
@@ -578,46 +581,60 @@ class FreeSourceInspector:
             return ("NO_VALID_SOURCE_FOUND", 0.0, False, "none", "UNKNOWN", "UNKNOWN", "INACCESSIBLE_METADATA_ONLY")
 
         parsed = urllib.parse.urlparse(url)
-        domain = parsed.netloc.lower() or "academic.source"
+        domain = (parsed.hostname or "academic.source").lower()
         meta = item_metadata or {}
 
         # Extract item type hints if provided
         type_hint = str(meta.get("type") or meta.get("publication_type") or "").lower()
         container_hint = str(meta.get("container_title") or meta.get("journal") or meta.get("publisher") or "").lower()
+        peer_reviewed = meta.get("peer_reviewed") is True
+        peer_status = "PEER_REVIEWED" if peer_reviewed else "UNKNOWN"
+        primary_work = bool(meta.get("is_primary", False))
 
         # Check for explicit top-tier peer-reviewed academic journals (TIER S)
-        top_tier_journals = [
-            "journals.aps.org", "mind.oxfordjournals.org", "philreview.dukejournals.org",
-            "nous.wiley.com", "journalofphilosophy.org", "nature.com", "science.org",
-            "philosophical review", "journal of philosophy", "physical review", "mind", "noûs",
-            "synthese", "erkenntnis", "analysis", "australasian journal of philosophy"
-        ]
+        top_tier_domains = (
+            "journals.aps.org", "academic.oup.com", "philreview.dukejournals.org",
+            "onlinelibrary.wiley.com", "journalofphilosophy.org", "nature.com", "science.org"
+        )
+        top_tier_venues = {
+            "philosophical review", "journal of philosophy", "physical review",
+            "mind", "noûs", "nous", "synthese", "erkenntnis", "analysis",
+            "australasian journal of philosophy"
+        }
 
-        if any(j in domain or j in container_hint for j in top_tier_journals) and ("article" in type_hint or "journal" in type_hint or not type_hint):
-            return ("TIER_S: Primary Peer-Reviewed Research Paper", 0.98, True, domain, "PEER_REVIEWED", "JOURNAL_ARTICLE", "FULL_TEXT_ACCESSIBLE" if meta.get("has_full_text") else "ABSTRACT_ACCESSIBLE")
+        is_journal_article = "journal-article" in type_hint or "journal article" in type_hint
+        normalized_venue = " ".join(container_hint.split())
+        venue_match = (
+            any(domain == host or domain.endswith("." + host) for host in top_tier_domains)
+            or normalized_venue in top_tier_venues
+        )
+        if venue_match and is_journal_article and peer_reviewed:
+            return ("TIER_S: Peer-reviewed journal article (metadata asserted)", 0.90, primary_work, domain, peer_status, "JOURNAL_ARTICLE", "FULL_TEXT_ACCESSIBLE" if meta.get("has_full_text") else "ABSTRACT_ACCESSIBLE")
+        if venue_match and is_journal_article:
+            return ("TIER_A: Scholarly journal record; review status unverified", 0.72, primary_work, domain, peer_status, "JOURNAL_ARTICLE", "ABSTRACT_ACCESSIBLE")
 
         # Tier A: SEP/IEP Academic Encyclopedias & Major Academic Repositories / Publishers
         if "plato.stanford.edu" in domain or "iep.utm.edu" in domain:
-            return ("TIER_A: Academic Encyclopedia (SEP/IEP)", 0.94, False, domain, "PEER_REVIEWED", "REFERENCE_ENTRY", "FULL_TEXT_ACCESSIBLE")
+            return ("TIER_A: Academic reference work", 0.82, False, domain, "EDITORIALLY_REVIEWED", "REFERENCE_ENTRY", "FULL_TEXT_ACCESSIBLE")
 
         if any(pub in domain or pub in container_hint for pub in ["jstor.org", "openalex.org", "crossref.org", "springer.com", "sciencedirect.com", "ncbi.nlm.nih.gov", "philpapers.org", "cambridge.org", "academic.oup.com", "oxford University Press", "cambridge university press"]):
-            if "book" in type_hint or "chapter" in type_hint:
-                return ("TIER_B: Scholarly Press / Monograph", 0.82, False, domain, "PEER_REVIEWED", "BOOK_CHAPTER", "ABSTRACT_ACCESSIBLE")
-            return ("TIER_A: Peer-Reviewed Academic Publication", 0.92, False, domain, "PEER_REVIEWED", "JOURNAL_ARTICLE", "ABSTRACT_ACCESSIBLE")
+            if "book" in type_hint or "chapter" in type_hint or "monograph" in type_hint:
+                return ("TIER_B: Scholarly book or chapter record", 0.72, primary_work, domain, peer_status, "BOOK_OR_CHAPTER", "METADATA_ONLY")
+            return ("TIER_A: Scholarly index or publisher record; review status unverified", 0.70, primary_work, domain, peer_status, type_hint or "UNKNOWN", "METADATA_ONLY")
 
         if any(edu in domain for edu in [".edu", ".ac.uk", "harvard.edu", "oxford.ac.uk", "mit.edu", "stanford.edu"]):
-            return ("TIER_A: University Research Institution", 0.90, False, domain, "PEER_REVIEWED", "JOURNAL_ARTICLE", "ABSTRACT_ACCESSIBLE")
+            return ("TIER_B: University-hosted source; publication status unverified", 0.65, primary_work, domain, peer_status, type_hint or "WEBPAGE", "METADATA_ONLY")
 
         if any(inst in domain for inst in ["cern.ch", "nasa.gov", "perimeterinstitute.ca", "eso.org"]):
-            return ("TIER_A: Scientific Institution", 0.90, True, domain, "PEER_REVIEWED", "JOURNAL_ARTICLE", "FULL_TEXT_ACCESSIBLE")
+            return ("TIER_B: Scientific institution source; document type unverified", 0.70, primary_work, domain, peer_status, type_hint or "INSTITUTIONAL_SOURCE", "METADATA_ONLY")
 
         # Tier B: Scholarly Press / Monographs
         if any(b in domain or b in container_hint for b in ["oxfordhandbooks.com", "routledge.com", "brill.com", "palgrave.com", "degruyter.com", "routledge", "brill", "palgrave"]):
-            return ("TIER_B: Scholarly Press / Monograph", 0.82, False, domain, "PEER_REVIEWED", "BOOK", "ABSTRACT_ACCESSIBLE")
+            return ("TIER_B: Scholarly press catalogue record", 0.70, primary_work, domain, peer_status, type_hint or "BOOK", "METADATA_ONLY")
 
         # Tier C: Preprints, Wikipedia & General Reference
         if "arxiv.org" in domain or "biorxiv.org" in domain or "ssrn.com" in domain:
-            return ("TIER_C: Academic Preprint (ArXiv/SSRN)", 0.75, True, domain, "PREPRINT", "PREPRINT", "FULL_TEXT_ACCESSIBLE")
+            return ("TIER_C: Preprint; not confirmed peer reviewed", 0.65, True, domain, "PREPRINT", "PREPRINT", "FULL_TEXT_ACCESSIBLE")
 
         if "wikipedia.org" in domain:
             return ("TIER_C: Reference Encyclopedia (Wikipedia)", 0.60, False, domain, "NON_PEER_REVIEWED", "REFERENCE_ENTRY", "FULL_TEXT_ACCESSIBLE")
@@ -630,7 +647,7 @@ class FreeSourceInspector:
             return ("TIER_D: Unverified Opinion / Blog / Social Media", 0.30, False, domain, "NON_PEER_REVIEWED", "WEBPAGE", "FULL_TEXT_ACCESSIBLE")
 
         # Generic Default (Tier C)
-        return ("TIER_C: General Reference", 0.60, False, domain, "UNKNOWN", "WEBPAGE", "ABSTRACT_ACCESSIBLE")
+        return ("TIER_D: Unverified web source", 0.30, False, domain, "UNKNOWN", type_hint or "WEBPAGE", "METADATA_ONLY")
 
     @classmethod
     def compute_relevance_score(cls, title: str, snippet: str, question: str) -> float:
@@ -640,17 +657,16 @@ class FreeSourceInspector:
         """
         text = (title + " " + snippet).lower()
 
-        # Hard negative check for completely unrelated domains
-        unrelated_terms = ["ableism", "disability", "nursing", "medical education", "well-being", "gender studies", "pedagogy", "chemistry", "metallurgy", "cardiology", "sociology", "instructional design"]
-        if any(term in text for term in unrelated_terms):
-            return 0.10
-
-        # Core relevant keywords
+        # Broad concepts avoid excluding relevant work merely because it comes
+        # from sociology, anthropology, gender studies, or another discipline.
         core_terms = {
             "cosmology", "existence", "necessity", "contingency", "mind", "consciousness", 
             "morality", "god", "design", "teleology", "evil", "revelation", "multiverse", 
             "bgv", "psr", "metaphysics", "first cause", "kalam", "fine-tuning", "qualia", 
-            "physicalism", "idealism", "panpsychism", "euthyphro", "deism", "theism", "naturalism"
+            "physicalism", "idealism", "panpsychism", "euthyphro", "deism", "theism", "naturalism",
+            "religion", "tradition", "indigenous", "philosophy", "philosophical", "comparative",
+            "hermeneutics", "interpretation", "community", "dao", "brahman", "emptiness", "jain",
+            "sikh", "zoroastrian", "african", "confucian", "taoist", "buddhist", "hindu", "islamic"
         }
         
         q_words = set(w.lower() for w in re.sub(r'[^\w\s]', '', question).split() if len(w) > 3)
@@ -665,7 +681,7 @@ class FreeSourceInspector:
         core_matches = core_terms.intersection(t_words)
         core_bonus = min(0.35, len(core_matches) * 0.12)
 
-        final_score = match_ratio * 0.35 + title_bonus + core_bonus
+        final_score = match_ratio * 0.45 + title_bonus + core_bonus
         return round(min(1.0, max(0.05, final_score)), 2)
 
     @classmethod

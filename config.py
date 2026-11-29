@@ -135,7 +135,7 @@ STAGE_DESCRIPTIONS: Dict[ResearchStage, str] = {
     ResearchStage.STAGE_8_MORALITY: "Moral realism, objective moral values, Platonic realism vs Divine Command Theory vs natural evolution.",
     ResearchStage.STAGE_9_EVIL: "Logical & evidential problems of evil, natural & animal suffering, free will defense, skeptical theism.",
     ResearchStage.STAGE_10_REVELATION: "Epistemology of divine revelation, distinguishing genuine revelation from mythology or human invention.",
-    ResearchStage.STAGE_11_COMPARATIVE_RELIGION: "Rigorous historical and philosophical evaluation of Christianity, Islam, Judaism, Hinduism, Buddhism, Deism, Neoplatonism, Naturalism, Agnosticism.",
+    ResearchStage.STAGE_11_COMPARATIVE_RELIGION: "Context-sensitive research across internally diverse religious, Indigenous, and philosophical traditions, including Christian, Islamic, Jewish, Hindu, Buddhist, Taoist, Jain, Sikh, Zoroastrian, African, and nonreligious schools.",
     ResearchStage.STAGE_12_FINAL_COMPARISON: "Holistic evaluation across explanatory power, logical coherence, parsimony, and total evidence matrix."
 }
 
@@ -158,8 +158,13 @@ WORLDVIEWS = [
     "Classical Theism", "Neoplatonism", "Deism", "Secular Naturalism", "Agnosticism",
     "Pantheism", "Panentheism", "Idealism", "Cosmopsychism", "Panpsychism",
     "Neutral Monism", "Platonic Realism", "Aristotelian Teleology", "Process Metaphysics",
-    # Historical / Religious Traditions (Evaluated separately on historical, manuscript, revelation criteria)
-    "Christianity", "Islam", "Judaism", "Hindu Traditions", "Buddhist Metaphysical Traditions"
+    "Existentialism", "Pragmatism", "Marxist Materialism", "African Philosophical Traditions",
+    "Indigenous Philosophical Traditions",
+    # These are internally diverse families, not single positions.
+    "Christian Traditions", "Islamic Traditions", "Jewish Traditions", "Hindu Traditions",
+    "Buddhist Traditions", "Taoist Traditions", "Jain Traditions", "Sikh Traditions",
+    "Zoroastrian Traditions", "Shinto Traditions", "Confucian Traditions",
+    "Indigenous Religious Traditions"
 ]
 
 def validate_free_mode(model_name: str, provider: str) -> bool:

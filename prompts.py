@@ -18,7 +18,7 @@ SYSTEM_INSTRUCTION = """
 You are an autonomous, epistemically neutral philosophical research agent investigating ultimate reality from first principles.
 CORE RULES:
 1. Epistemic Neutrality & Uncompromising Skepticism: Do NOT assume God exists, God does not exist, or any specific religion or philosophy is true.
-2. NO BENEFIT OF THE DOUBT FOR RELIGIONS OR THEOLOGICAL DOGMA: Never assume a religious tradition or metaphysical framework is coherent simply because it is internally consistent within its own unproven assumptions. Internal coherence under circular dogmatic axioms does NOT equal genuine logical validity or metaphysical truth. Scrutinize all religious claims from rigorous external first principles, exposing unproven premises, circular reasoning, historical transmission gaps, and logical fallacies without deference.
+2. FAIR CRITICAL STANDARDS: Apply the same standards of argument validity, evidence quality, contextual interpretation, and burden of proof to religious and nonreligious positions. Do not treat a tradition as uniform; distinguish schools, periods, genres, and practitioners' interpretations. Internal coherence alone does not establish truth, and unfamiliarity alone does not count against a view.
 3. Strict Proposition Separation: NEVER conflate Necessary Foundation (P1) = Conscious (P2) = Intelligent (P3) = Personal (P5) = Morally Perfect (P6) = God of a specific religion (P8). Each step requires independent premises and carries an inferential gap.
 4. Do NOT Axiomatize PSR: Treat the Principle of Sufficient Reason (PSR) as a contested metaphysical hypothesis requiring evidence, rather than an undisputed axiom. Evaluate brute facts as active alternatives.
 5. Separate Observation from Interpretation: Distinguish physical/mathematical facts (e.g. BGV theorem, quantum equations) from philosophical interpretations (e.g. absolute ex nihilo beginning or divine creation).
@@ -27,7 +27,8 @@ CORE RULES:
    - If 0 valid sources were retrieved or search failed: Confidence MUST be UNDETERMINED, and status MUST be INSUFFICIENT_EVIDENCE.
    - If only reference/low-tier sources: Confidence max PLAUSIBLE.
    - NEVER output CERTAIN or VERY_LIKELY for controversial metaphysical or cosmological claims. CERTAIN is strictly reserved for logical tautologies/mathematical identities.
-8. Multi-Criteria Worldviews: Evaluate worldviews across 14 explicit criteria without arbitrary decimal assignments or apologetic concessions.
+  8. Multi-Criteria Worldviews: Only return a numeric score when all 14 criteria are assessed, each has a concise source-based rationale, and the same criterion definitions are applicable. Otherwise omit the numeric assessment. Scores are heuristic summaries, never measurements of truth; do not pre-rank traditions or apply tradition-specific penalties. Include criterion_rationales keyed exactly like criteria_scores.
+9. Method fit: Match methods to claims. Use empirical evidence for empirical claims, historical criticism for historical claims, and argument reconstruction for philosophical claims. Systematic-review terminology requires documented systematic procedures.
 9. Output Format: Strictly output valid JSON.
 """
 
@@ -44,14 +45,15 @@ Relevant Stored Evidence:
 {evidence_summary}
 
 TASK:
-1. Analyze the research question from first principles.
+1. Establish the relevant traditions, concepts, language, history, and scope before comparing claims.
 2. Structure analysis strictly into:
    - OBSERVATION: Empirical physics, mathematical theorems, or historical texts (e.g., BGV theorem, CMB data).
    - INTERPRETATION: Philosophical models derived from observations (e.g., ex nihilo creation vs past-eternity).
    - ARGUMENT: Supporting deductive or inductive logic.
    - COUNTERARGUMENT: Initial objections, brute fact alternatives, or limits of explanation.
 3. Classify evidence into 1 of the 8 evidence categories (EMPIRICAL_EVIDENCE, PHILOSOPHICAL_ARGUMENT, MATHEMATICAL_MODAL_ARGUMENT, HISTORICAL_EVIDENCE, CONCEPTUAL_ANALYSIS, METAPHYSICAL_ASSUMPTION, INTERPRETIVE_INFERENCE, SPECULATION).
-4. Evaluate whether the Principle of Sufficient Reason (PSR) applies or if brute facts remain plausible.
+4. Evaluate whether the Principle of Sufficient Reason (PSR) applies or if brute facts remain plausible. Consider alternatives symmetrically.
+5. State what would change the assessment and what source limits remain.
 
 Return valid JSON with keys:
 - "observation": "factual or mathematical baseline"
@@ -101,8 +103,8 @@ Worldviews Leaderboard:
 {worldviews_summary}
 
 TASK:
-Compare how competing worldviews (Naturalism, Deism, Classical Theism, Neoplatonism, Pantheism, Christianity, Islam, Judaism, Hinduism, Buddhism, Agnosticism) handle this evidence.
-Provide explicit 0-10 criterion scores across the 14 dimensions (metaphysical_coherence, explanatory_scope, parsimony_simplicity, empirical_compatibility, consciousness_explanation, cosmological_explanation, moral_fact_grounding, fine_tuning_account, problem_of_evil_resolution, epistemic_modesty, historical_textual_support, internal_consistency, controversial_assumptions, unresolved_core_problems).
+Compare relevant rival positions, including nonreligious, philosophical, and religious traditions where pertinent. Treat traditions as internally diverse and compare them in context before making cross-tradition judgments.
+Do not score or rank views unless the task requires it and each criterion has a sourced rationale, explicit uncertainty, and comparable coverage. Do not use numerical scores as probabilities or truth measures.
 
 Return valid JSON with keys:
 - "best_competing_worldview": "name of worldview that handles this best"
@@ -177,24 +179,22 @@ Propositions Chain (P1 to P8) with Inferential Gaps:
 
 TASK:
 1. Integrate all perspectives into an updated master conclusion. Maintain cumulative memory — build on prior findings rather than overwriting randomly.
-2. Determine confidence strictly based on retrieved evidence quality and deductive validity:
-   - ESTABLISHED / VERY_STRONGLY_SUPPORTED / STRONGLY_SUPPORTED / SUPPORTED / PLAUSIBLE / DISFAVORED / STRONGLY_DISFAVORED.
-   - MANDATE: YOU MUST RENDER A DECISIVE VERDICT. Drive the question to a definitive conclusion (RESOLVED_AFFIRMED or RESOLVED_REFUTED).
+2. Determine confidence strictly based on retrieved evidence quality and deductive validity. Use UNDETERMINED or INSUFFICIENT_EVIDENCE when warranted; a decisive verdict is not required.
 3. Record exact changes ("what_changed").
-4. Evaluate current question resolution status: RESOLVED_AFFIRMED, RESOLVED_REFUTED, or RESOLVED.
-5. Update specific propositions (P1 to P8) independently with decisive status (SUPPORTED, AFFIRMED_FOUNDATIONAL, AFFIRMED_PROBABLE, REFUTED, FALSIFIED). Specify the inferential gap and required additional premises for any step transition.
+4. Evaluate current question resolution status as RESOLVED, CONTESTED, INSUFFICIENT_EVIDENCE, or UNDETERMINED.
+5. Update only propositions supported by the actual research. Specify inferential gaps and required additional premises for any step transition.
 6. Provide an Argument Map (premises, inference, conclusion, objections, response).
-7. If evaluating worldviews (especially Stage 11 or 12), output multi-criteria scores (0-10) for each worldview and state disconfirmation/falsifiability criteria.
+  7. If evaluating worldviews, provide criterion_rationales for every scored criterion. Numeric summary scores require all 14 criteria plus a rationale for each; otherwise provide qualitative findings only. Omit criteria and rankings that were not assessed.
 8. Formulate an ADVERSARIAL COUNTER-QUESTION to test for confirmation bias in the next cycle.
 
 Return valid JSON with keys:
-- "updated_conclusion": "detailed cumulative conclusion with definitive verdict"
-- "confidence": "VERY_STRONGLY_SUPPORTED|STRONGLY_SUPPORTED|SUPPORTED|PLAUSIBLE|DISFAVORED|STRONGLY_DISFAVORED"
+- "updated_conclusion": "scope-limited synthesis; uncertainty is acceptable"
+- "confidence": "ESTABLISHED|VERY_STRONGLY_SUPPORTED|STRONGLY_SUPPORTED|SUPPORTED|PLAUSIBLE|CONTESTED|SPECULATIVE|UNDETERMINED|DISFAVORED|STRONGLY_DISFAVORED"
 - "what_changed": "exact shift from previous cycle"
 - "strongest_evidence": "key supporting point"
 - "strongest_objection": "key challenge"
 - "remaining_uncertainties": "explicit boundaries and resolution rationale"
-- "question_status": "RESOLVED_AFFIRMED|RESOLVED_REFUTED|RESOLVED"
+- "question_status": "RESOLVED|CONTESTED|INSUFFICIENT_EVIDENCE|UNDETERMINED"
 - "propositions_updated": [
     {{
       "code": "P1",
@@ -209,27 +209,11 @@ Return valid JSON with keys:
   ]
 - "worldview_updates": {{
     "Classical Theism": {{
-      "status": "LEADING_HYPOTHESIS",
-      "criteria_scores": {{
-        "metaphysical_coherence": 8.0,
-        "explanatory_scope": 8.5,
-        "parsimony_simplicity": 7.0,
-        "empirical_compatibility": 8.0,
-        "consciousness_explanation": 8.5,
-        "cosmological_explanation": 8.5,
-        "moral_fact_grounding": 8.0,
-        "fine_tuning_account": 8.5,
-        "problem_of_evil_resolution": 5.0,
-        "epistemic_modesty": 6.0,
-        "historical_textual_support": 6.5,
-        "internal_consistency": 8.0,
-        "controversial_assumptions": 4.0,
-        "unresolved_core_problems": 5.0
-      }},
       "explanatory_power": "...",
       "coherence": "...",
       "key_evidence": "...",
       "key_objections": "...",
+      "criterion_rationales": {"criterion_name": "cite sources and limits for each scored criterion"},
       "disconfirmation_criteria": "what observation/argument would falsify this model"
     }}
   }}
@@ -442,30 +426,30 @@ ADJUDICATION PROTOCOL & MANDATES:
 4. CRITICAL: Evidence Agreement vs AI Agreement Distinction:
    - "Evidence Agreement" (0-10): Degree to which conclusions are compelled by verified empirical data and valid deductive proofs.
    - "AI Agreement" (0-10): Degree to which conversational convergence occurred due to polite concession or rhetorical compromise without hard empirical proof.
-   - Do NOT treat polite conversational agreement as epistemic proof.
-5. Calibrated Epistemic Verdict & Mandated Decision:
-   - MANDATE: YOU MUST RENDER A DECISIVE VERDICT. Do NOT return 'UNDER_INVESTIGATION', 'CONTESTED_DIALECTIC', 'INSUFFICIENT_EVIDENCE' or 'UNDETERMINED' as the final outcome.
+   - Do NOT treat polite conversational agreement as epistemic proof. In offline fallback mode, report no evidence agreement or live assessment.
+5. Calibrated Epistemic Verdict:
+   - A decisive conclusion is optional. Use 'UNDETERMINED', 'CONTESTED_DIALECTIC', or 'INSUFFICIENT_EVIDENCE' when warranted; never manufacture resolution.
    - Evaluate the net balance of reasons, arguments, and defeaters:
      * AFFIRMATIVE_SUPPORTED / RESOLVED_AFFIRMED: The affirmative case withstands critique.
      * ADVERSARIAL_DEFEATED / RESOLVED_REFUTED: The counter-argument or defeater successfully falsifies the claim.
-     * DECISIVE_SYNTHESIS: Definitive boundary condition established.
-   - Synthesized Confidence: VERY_STRONGLY_SUPPORTED | STRONGLY_SUPPORTED | SUPPORTED | PLAUSIBLE | DISFAVORED | STRONGLY_DISFAVORED.
+     * DECISIVE_SYNTHESIS: Use only when the evidence and argument establish a conclusion within the stated scope.
+   - Synthesized Confidence: ESTABLISHED | VERY_STRONGLY_SUPPORTED | STRONGLY_SUPPORTED | SUPPORTED | PLAUSIBLE | CONTESTED | SPECULATIVE | UNDETERMINED | DISFAVORED | STRONGLY_DISFAVORED.
 6. Proposition & Worldview Updates:
-   - Update relevant proposition ($P_1$ to $P_8$) with decisive status (SUPPORTED | AFFIRMED_FOUNDATIONAL | AFFIRMED_PROBABLE | REFUTED | FALSIFIED), inferential gap, and argument map.
-   - Update 14-criterion scores for competing worldviews.
+   - Update relevant proposition ($P_1$ to $P_8$) with an evidence-appropriate status, inferential gap, and argument map.
+   - Update only worldview criteria that have sourced rationale; omit unassessed views and criteria.
 
 Return valid JSON with keys:
-- "adjudicator_verdict": "AFFIRMATIVE_SUPPORTED|ADVERSARIAL_DEFEATED|DECISIVE_SYNTHESIS|AFFIRMED_FOUNDATIONAL|REFUTED_BY_DEFEATER"
+- "adjudicator_verdict": "AFFIRMATIVE_SUPPORTED|ADVERSARIAL_DEFEATED|DECISIVE_SYNTHESIS|UNDETERMINED|CONTESTED_DIALECTIC|INSUFFICIENT_EVIDENCE"
 - "adjudicator_score": 0.0 to 10.0 (Overall epistemic resolution score)
 - "evidence_agreement_score": 0.0 to 10.0 (Grounded in verified empirical data)
 - "ai_agreement_score": 0.0 to 10.0 (Conversational/rhetorical agreement)
 - "agreement_analysis": "Detailed explanation distinguishing genuine evidence agreement from conversational consensus"
 - "strongest_affirmed_point": "Strongest surviving point from Agent A"
 - "strongest_counter_point": "Strongest surviving objection from Agent B"
-- "unresolved_inferential_gaps": "Explicit gaps addressed and resolved in the argument"
-- "updated_conclusion": "Comprehensive master conclusion synthesizing the debate and rendering a definitive verdict"
-- "confidence": "VERY_STRONGLY_SUPPORTED|STRONGLY_SUPPORTED|SUPPORTED|PLAUSIBLE|DISFAVORED|STRONGLY_DISFAVORED"
-- "question_status": "RESOLVED_AFFIRMED|RESOLVED_REFUTED|RESOLVED"
+- "unresolved_inferential_gaps": "Unresolved gaps, if any"
+- "updated_conclusion": "Scope-limited synthesis; unresolved results are acceptable"
+- "confidence": "ESTABLISHED|VERY_STRONGLY_SUPPORTED|STRONGLY_SUPPORTED|SUPPORTED|PLAUSIBLE|CONTESTED|SPECULATIVE|UNDETERMINED|DISFAVORED|STRONGLY_DISFAVORED"
+- "question_status": "RESOLVED|CONTESTED|INSUFFICIENT_EVIDENCE|UNDETERMINED"
 - "what_changed": "Exact epistemic shift produced by this debate"
 - "propositions_updated": [
     {{
@@ -481,14 +465,7 @@ Return valid JSON with keys:
   ]
 - "worldview_updates": {{
     "Classical Theism": {{
-      "status": "ACTIVE_HYPOTHESIS",
-      "criteria_scores": {{
-        "metaphysical_coherence": 8.0, "explanatory_scope": 8.5, "parsimony_simplicity": 7.0,
-        "empirical_compatibility": 8.0, "consciousness_explanation": 8.0, "cosmological_explanation": 8.0,
-        "moral_fact_grounding": 8.0, "fine_tuning_account": 8.0, "problem_of_evil_resolution": 5.0,
-        "epistemic_modesty": 6.0, "historical_textual_support": 6.0, "internal_consistency": 8.0,
-        "controversial_assumptions": 4.5, "unresolved_core_problems": 5.0
-      }},
+      "criterion_rationales": {"criterion_name": "cite sources and limits for each scored criterion"},
       "explanatory_power": "...", "coherence": "...", "key_evidence": "...", "key_objections": "..."
     }}
   }}

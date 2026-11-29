@@ -2,6 +2,23 @@
 
 **An open-source, adversarial AI research system for investigating foundational questions about reality, consciousness, metaphysics, morality, and religion.**
 
+## Methods-first research safeguards
+
+The first research run performs a preliminary literature search about methods for metaphysics, philosophy of religion, comparative philosophy and religious studies, historical claims, and empirical science. It records the retrieved sources and a structured methods assessment in a database-keyed JSON file under `data/`; the next run begins substantive research. Use `python main.py --methods` to refresh that review. Retrieval can fail or be incomplete, and an AI-generated methods review is not itself evidence of scholarly consensus.
+
+Research methods are matched to the kind of claim: empirical science for empirically testable questions, historical and textual criticism for historical claims, and explicit argument reconstruction for philosophical claims. Comparative work should describe positions in their own context before comparing them, note internal diversity and translation limits, and explain where a comparison may be imperfect. Systematic-review language is reserved for work with documented search and selection procedures.
+
+The worldview list is a research inventory, not a ranking. It includes diverse theistic, non-theistic, philosophical, religious, and Indigenous traditions. Tradition names refer to internally diverse families; they are not single doctrines. No tradition receives a preset score or identity-based penalty. A numeric summary requires all listed criteria and a source-based rationale for each; scores are heuristic summaries rather than probabilities or measurements of truth. The proposition dependency cascade is limited to its stated theistic argument path and does not determine the assessment of traditions with different concepts or claims. Insufficient evidence and unresolved disagreement are valid conclusions.
+
+### Method guidance consulted
+
+- David Wong, [“Comparative Philosophy: Chinese and Western”](https://plato.stanford.edu/entries/comparphil-chiwes/), *Stanford Encyclopedia of Philosophy*, revised September 5, 2024. It discusses comparison, commensurability, context, and common risks such as oversimplification and illicit assimilation.
+- Stephen C. Angle, [“Methodologies and Communities in Comparative Philosophy”](https://doi.org/10.1111/meta.12698), *Metaphilosophy* 55(3), 2024. It describes multiple approaches and argues that method choice depends on the inquiry and communities involved.
+- Joanna E. Devaney et al., [“How to Do a Systematic Review”](https://doi.org/10.1146/annurev-psych-010418-102803), *Annual Review of Psychology* 70, 2019. The paper describes transparent searching, integration, and appraisal of evidence; this project does not claim its bounded automated searches are exhaustive systematic reviews.
+- The [American Academy of Religion Guidelines for Teaching About Religion](https://aarweb.org/resource/aar-guidelines-for-teaching-about-religion-in-k-12-public-schools-in-the-united-states/) informed the distinction between devotional claims and academic description. These guidelines concern K–12 public education in the United States and are not treated as a universal research standard.
+
+Offline fallback responses are explicitly marked as unavailable for substantive research. They must not fabricate citations, findings, verdicts, or worldview scores.
+
 Ultimate Reality Researcher is designed for questions where the answer cannot simply be looked up.
 
 Instead of asking one AI for an opinion, the system decomposes a large philosophical question into smaller propositions, researches those propositions independently, subjects them to adversarial criticism, tracks their dependencies, compares competing explanations, and produces a transparent research report.
@@ -161,7 +178,7 @@ The objective is to make the research process **auditable**, rather than produci
 
 The system can compare competing philosophical and religious worldviews across multiple dimensions.
 
-The comparison framework currently evaluates worldviews across **14 dimensions**, allowing the system to examine more than one question at a time.
+The project has a **14-dimension comparison rubric** available for structured assessments. A dimension should remain unscored when sources or comparable coverage are missing.
 
 Importantly, numerical scores are treated as outputs of the project's methodology rather than objective measurements of truth.
 
@@ -339,6 +356,8 @@ The project is designed around **free-tier usage**, although API availability an
 ---
 
 # Installation
+
+Reports already present in `reports/` predate these safeguards. They are preserved as historical project files and should not be treated as current, verified research. New reports are generated from recorded research data and retrieved sources.
 
 Clone the repository:
 

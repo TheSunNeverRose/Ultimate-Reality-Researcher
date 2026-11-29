@@ -20,12 +20,13 @@ from config import (
 from memory import ResearchMemory, DEFAULT_STAGE_QUESTIONS
 from sources import FreeSourceInspector
 from evidence import EvidenceLedger
-from hypotheses import HypothesisManager, DEFAULT_WORLDVIEW_CRITERIA_MAP
+from hypotheses import HypothesisManager
 from prompts import (
     SYSTEM_INSTRUCTION, build_researcher_prompt, build_skeptic_prompt,
     build_alt_analyst_prompt, build_synthesizer_prompt, build_red_team_prompt
 )
 from debate import DebateEngine
+from methodology import REVIEW_PATH, build_methodology_review, methodology_summary
 
 try:
     from google import genai
@@ -105,6 +106,8 @@ class LLMProvider:
     def generate_structured_json(self, prompt: str, role_name: str = "Generic", stage: str = "") -> Dict[str, Any]:
         """Generates structured JSON object with resilient parsing and role-aware offline fallbacks."""
         raw_res = self.generate(prompt)
+        if self.used_offline_fallback:
+            return self._offline_structured_fallback(role_name, stage, prompt)
         parsed = None
         try:
             parsed = json.loads(raw_res)
@@ -138,7 +141,64 @@ class LLMProvider:
         return self._offline_structured_fallback(role_name, stage, prompt)
 
     def _offline_structured_fallback(self, role_name: str, stage: str, prompt: str) -> Dict[str, Any]:
-        """Generates rich, philosophically calibrated fallback JSON structures for debate roles."""
+        """Return an explicit unavailable result; offline mode must never invent findings."""
+        unavailable = "Unavailable: the language model could not provide a researched response."
+        return {
+            "adjudicator_verdict": "INSUFFICIENT_EVIDENCE",
+            "updated_conclusion": unavailable,
+            "confidence": "UNDETERMINED",
+            "question_status": "INSUFFICIENT_EVIDENCE",
+            "propositions": [],
+            "worldview_updates": {},
+            "next_question_suggestion": "Retry after model access is restored.",
+            "adversarial_counter_question": "What relevant evidence remains unavailable?",
+            "evidence_agreement_score": 0,
+            "ai_agreement_score": 0,
+            "adjudicator_score": 0,
+            "agreement_analysis": unavailable,
+            "rebuttals": [],
+            "concessions_made": [],
+            "concessions": [],
+            "counter_arguments": [],
+            "argument_map": {},
+            "analysis": unavailable,
+            "summary": unavailable,
+            "status": "INSUFFICIENT_EVIDENCE",
+            "sources": [],
+        }
+        # Offline mode must not fabricate scholarship, arguments, source citations,
+        # decisive verdicts, or worldview scores. Keep the schema usable while
+        # making the lack of live research explicit.
+        if role_name == "Methodology_Review":
+            return {
+                "methods_and_fit": [], "workflow": [], "source_appraisal_rules": [],
+                "comparison_safeguards": [], "known_gaps": ["No live language model review was available."],
+                "synthesis": "No methods were researched by a live model; use the documented safeguards and verify sources independently."
+            }
+        if "AgentA_Initial" in role_name:
+            return {"thesis": "No live model or verified source review is available; no affirmative case is assessed.", "premises": [], "inference": "No inference made.", "primary_evidence": "None verified.", "initial_confidence": "UNDETERMINED"}
+        if "AgentB_Initial" in role_name:
+            return {"counter_thesis": "No live model or verified source review is available; no counter-case is assessed.", "defeaters": [], "alternative_hypotheses": [], "primary_counter_evidence": "None verified.", "initial_confidence": "UNDETERMINED"}
+        if "AgentB_Critique" in role_name:
+            return {"attack_summary": "No live research available for a substantive critique.", "premise_attacks": [], "inferential_gap_exposed": "Unassessed.", "severity_rating": 0, "demanded_clarifications": []}
+        if "AgentA_Defense" in role_name:
+            return {"rebuttals": [], "concessions_made": [], "reconstructed_argument": "Unassessed without live research.", "updated_confidence": "UNDETERMINED"}
+        if "AgentB_Final" in role_name:
+            return {"evaluation_of_defense": "Unassessed without live research.", "agent_b_concessions": [], "unresolved_fatal_tensions": ["No substantive research was available."], "final_confidence_in_counter_case": "UNDETERMINED"}
+        if "RedTeam" in role_name or "Red_Team" in role_name:
+            return {"attack_vector": "No live research available.", "key_arguments": [], "counter_response": "Unassessed.", "residual_damage_score": 0, "verdict": "UNASSESSED"}
+        if "Adjudicator" in role_name:
+            return {
+                "adjudicator_verdict": "INSUFFICIENT_EVIDENCE", "adjudicator_score": 0.0,
+                "evidence_agreement_score": 0.0, "ai_agreement_score": 0.0,
+                "agreement_analysis": "Offline fallback is not independent evidence or scholarly review.",
+                "strongest_affirmed_point": "None assessed.", "strongest_counter_point": "None assessed.",
+                "unresolved_inferential_gaps": "All substantive claims remain unassessed.",
+                "updated_conclusion": "Insufficient evidence: live research and adjudication were unavailable.",
+                "confidence": "UNDETERMINED", "question_status": "INSUFFICIENT_EVIDENCE",
+                "what_changed": "No evidence-based update.", "propositions_updated": [], "worldview_updates": {}
+            }
+        return {"status": "INSUFFICIENT_EVIDENCE", "confidence": "UNDETERMINED", "summary": "No live, source-grounded model assessment was available.", "claims": [], "citations": [], "worldview_updates": {}}
         stage_str = stage or "STAGE_1_EXISTENCE"
         stage_clean = stage_str.replace("STAGE_", "").replace("_", " ").title()
 
@@ -567,6 +627,16 @@ class UltimateRealityResearcher:
         3. Neutral Adjudicator synthesizes the verdict, distinguishes evidence agreement from AI agreement.
         4. Updates propositions, worldview scores, evidence ledger, and SQLite session memory.
         """
+        # The first invocation is a genuine preliminary research stage. It records
+        # retrieved methods sources and a bounded appraisal, then stops before
+        # substantive investigation begins.
+        if not os.path.exists(REVIEW_PATH):
+            review = build_methodology_review(self.provider)
+            print("\n[Preliminary Methods Review] Completed and saved to data/research_methodology.json")
+            retrieval = review.get("retrieval", {})
+            print(f"Sources retrieved: {retrieval.get('retrieved', 0)}; accepted: {retrieval.get('accepted', 0)}")
+            return {"stage": "PRELIMINARY_METHODS", "methodology_review": review}
+
         state = self.memory.get_session_state()
         cycle_num = state.get("cycle_count", 0) + 1
         if hasattr(self.provider, "used_offline_fallback"):
@@ -591,8 +661,8 @@ class UltimateRealityResearcher:
 
         adj = debate_result.get("adjudication", {})
         concessions = debate_result.get("concessions", {})
-        raw_q_status = adj.get("question_status", "RESOLVED_AFFIRMED")
-        confidence = adj.get("confidence", "SUPPORTED")
+        raw_q_status = adj.get("question_status", "UNDETERMINED")
+        confidence = adj.get("confidence", "UNDETERMINED")
         conclusion = adj.get("updated_conclusion", f"Multi-agent debate concluded for {current_stage.value}.")
         strongest_ev = adj.get("strongest_affirmed_point", "")
         strongest_obj = adj.get("strongest_counter_point", "")
@@ -602,6 +672,8 @@ class UltimateRealityResearcher:
         sources_b = debate_result.get("agent_b_sources", [])
         all_sources = sources_a + sources_b
         total_sources_count = len(all_sources)
+        max_reliability = max((float(s.get("reliability_score", 0.0)) for s in all_sources), default=0.0)
+        has_primary = any(bool(s.get("is_primary", False)) for s in all_sources)
 
         # 1. Deterministic Calibration & Zero-Sources Constraint
         if total_sources_count == 0:
@@ -609,9 +681,6 @@ class UltimateRealityResearcher:
             q_status = "INSUFFICIENT_EVIDENCE"
             conclusion = f"Insufficient academic sources available to resolve '{question_text}' in stage {current_stage.value}. Status held at INSUFFICIENT_EVIDENCE."
         else:
-            max_reliability = max([float(s.get("reliability_score", 0.70)) for s in all_sources]) if all_sources else 0.70
-            has_primary = any(bool(s.get("is_primary", False)) for s in all_sources)
-
             # Cap confidence if source reliability is low
             if max_reliability < 0.85 and confidence in ("VERY_STRONGLY_SUPPORTED", "STRONGLY_SUPPORTED", "SUPPORTED", "CERTAIN"):
                 confidence = "PLAUSIBLE"
@@ -620,15 +689,20 @@ class UltimateRealityResearcher:
                 if not has_primary or max_reliability < 0.95:
                     confidence = "SUPPORTED" if max_reliability >= 0.85 else "PLAUSIBLE"
 
-            if raw_q_status in ("RESOLVED_AFFIRMED", "RESOLVED_REFUTED", "AFFIRMED", "REFUTED", "RESOLVED"):
-                q_status = raw_q_status
+            affirmative = {"VERY_STRONGLY_SUPPORTED", "STRONGLY_SUPPORTED", "SUPPORTED"}
+            negative = {"DISFAVORED", "STRONGLY_DISFAVORED"}
+            if raw_q_status in ("RESOLVED_AFFIRMED", "AFFIRMED"):
+                q_status = "RESOLVED_AFFIRMED" if confidence in affirmative else "CONTESTED"
+            elif raw_q_status in ("RESOLVED_REFUTED", "REFUTED"):
+                q_status = "RESOLVED_REFUTED" if confidence in negative else "CONTESTED"
+            elif raw_q_status == "RESOLVED" and confidence in affirmative | negative:
+                q_status = "RESOLVED"
+            elif raw_q_status in ("CONTESTED", "CONTESTED_DIALECTIC") or confidence == "CONTESTED":
+                q_status = "CONTESTED"
+            elif confidence in affirmative | negative:
+                q_status = "RESOLVED"
             else:
-                if confidence in ("VERY_STRONGLY_SUPPORTED", "STRONGLY_SUPPORTED", "SUPPORTED", "PLAUSIBLE"):
-                    q_status = "RESOLVED_AFFIRMED"
-                elif confidence in ("DISFAVORED", "STRONGLY_DISFAVORED", "FALSIFIED_PERFECTION_DEFEATER"):
-                    q_status = "RESOLVED_REFUTED"
-                else:
-                    q_status = "RESOLVED_AFFIRMED"
+                q_status = "UNDETERMINED"
 
         # 7. Update Question Record in SQLite
         self.memory.add_or_update_question(
@@ -646,41 +720,30 @@ class UltimateRealityResearcher:
 
         self.evidence_ledger.add_evidence_record(
             claim=question_text,
-            source=primary_source["title"] if primary_source else "Academic Debate Synthesis",
+            source=primary_source["title"] if primary_source else "No source retrieved",
             source_url=primary_source["url"] if primary_source else "",
-            source_type=primary_source["source_type"] if primary_source else "Academic/Peer-Reviewed",
-            evidence_category="DIALECTICAL_DEBATE",
+            source_type=primary_source["source_type"] if primary_source else "UNSOURCED_RESEARCH_GAP",
+            evidence_category="DIALECTICAL_DEBATE" if primary_source else "RESEARCH_GAP",
             is_primary=primary_source.get("is_primary", False) if primary_source else False,
-            evidence_for=strongest_ev,
-            evidence_against=strongest_obj,
-            reliability_score=primary_source.get("reliability_score", 0.85) if primary_source else 0.85,
+            evidence_for=strongest_ev if primary_source else "No source retrieved; no supporting evidence recorded.",
+            evidence_against=strongest_obj if primary_source else "No source retrieved; counter-evidence remains unassessed.",
+            reliability_score=primary_source.get("reliability_score", 0.85) if primary_source else 0.0,
             supports_hypothesis=current_stage.value,
             challenges_hypothesis="Rival Naturalistic / Impersonal Hypotheses",
             confidence=confidence,
             cycle_num=cycle_num
         )
 
-        # 9. Update Propositions Chain (P1-P8) independently with inferential gaps
-        if total_sources_count == 0:
-            self.hypothesis_mgr.update_proposition_status(
-                code="P1",
-                status="INSUFFICIENT_EVIDENCE",
-                confidence="UNDETERMINED",
-                summary=f"Zero academic sources retrieved for {current_stage.value}."
-            )
-
+        # 9. Update only propositions explicitly addressed by this cycle. A
+        # source gap on one question must not overwrite the foundational P1.
         for prop in adj.get("propositions_updated", []):
             if isinstance(prop, dict) and "code" in prop:
                 if total_sources_count == 0:
                     prop_status = "INSUFFICIENT_EVIDENCE"
                     prop_conf = "UNDETERMINED"
                 else:
-                    prop_status = prop.get("status", "AFFIRMED_PROBABLE")
-                    if prop_status in ("UNDER_INVESTIGATION", "INSUFFICIENT_EVIDENCE", "UNDETERMINED", "CONTESTED"):
-                        prop_status = "AFFIRMED_PROBABLE" if confidence not in ("DISFAVORED", "STRONGLY_DISFAVORED") else "REFUTED"
-                    prop_conf = prop.get("confidence", confidence)
-                    if prop_conf in ("UNDETERMINED", "INSUFFICIENT_EVIDENCE"):
-                        prop_conf = confidence if confidence != "UNDETERMINED" else "SUPPORTED"
+                    prop_status = prop.get("status", "UNDER_INVESTIGATION")
+                    prop_conf = prop.get("confidence", "UNDETERMINED")
                     if max_reliability < 0.85 and prop_conf in ("VERY_STRONGLY_SUPPORTED", "STRONGLY_SUPPORTED", "SUPPORTED", "CERTAIN"):
                         prop_conf = "PLAUSIBLE"
 
@@ -698,7 +761,7 @@ class UltimateRealityResearcher:
         # Enforce strict cascading dependency across P1->P8
         self.hypothesis_mgr.enforce_proposition_dependency_cascade()
 
-        # 9b. Update Worldview Scores with Inerrancy/Perfection Defeater Penalties
+        # 9b. Persist only assessments that include complete, sourced criteria.
         if "worldview_updates" in adj and isinstance(adj["worldview_updates"], dict):
             self.hypothesis_mgr.update_worldview_scores(adj["worldview_updates"])
         else:

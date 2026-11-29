@@ -24,7 +24,7 @@ export const EvidenceTable: React.FC<EvidenceTableProps> = ({ evidence }) => {
             <Database className="w-4 h-4 text-[#f59e0b]" /> PERSISTENT EVIDENCE LEDGER
           </h3>
           <p className="text-[10px] font-mono text-[#666] mt-0.5">
-            Verified academic, scientific, and philosophical claims stored in SQLite database.
+            Claims and source metadata recorded by the project; entries are not independently verified.
           </p>
         </div>
 
@@ -52,18 +52,15 @@ export const EvidenceTable: React.FC<EvidenceTableProps> = ({ evidence }) => {
                 <th className="p-3">Source & Type</th>
                 <th className="p-3">Supports</th>
                 <th className="p-3">Challenges</th>
-                <th className="p-3">Reliability</th>
+                <th className="p-3">Source signal*</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1a1a1a]">
               {filtered.map((item) => {
-                const isPrimary = item.is_primary === 1 || item.reliability_score >= 0.85;
                 return (
                   <tr
                     key={item.id}
-                    className={`hover:bg-[#111] transition-colors ${
-                      isPrimary ? "border-l-2 border-[#3b82f6]" : "border-l-2 border-[#ef4444]"
-                    }`}
+                    className="hover:bg-[#111] transition-colors"
                   >
                     <td className="p-3 font-medium text-white max-w-xs leading-relaxed">
                       {item.claim}
@@ -92,7 +89,7 @@ export const EvidenceTable: React.FC<EvidenceTableProps> = ({ evidence }) => {
                     </td>
                     <td className="p-3">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#050505] text-[#f59e0b] border border-[#f59e0b33] font-bold">
-                        {(item.reliability_score * 100).toFixed(0)}%
+                        {(item.reliability_score * 100).toFixed(0)} / 100
                       </span>
                     </td>
                   </tr>
@@ -100,6 +97,7 @@ export const EvidenceTable: React.FC<EvidenceTableProps> = ({ evidence }) => {
               })}
             </tbody>
           </table>
+          <p className="text-[10px] font-mono text-[#666] mt-3">* A heuristic metadata score, not a probability, peer-review certification, or verification of the claim.</p>
         </div>
       )}
     </div>

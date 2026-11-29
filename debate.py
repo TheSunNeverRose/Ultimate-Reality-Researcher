@@ -36,6 +36,7 @@ from prompts import (
     build_agent_b_defense_prompt,
     build_adjudicator_prompt
 )
+from methodology import REVIEW_PATH, methodology_summary
 
 
 class DebateAgent:
@@ -174,6 +175,18 @@ class DebateEngine:
         queries_a, queries_b = self.generate_independent_queries(stage, question)
         sources_a, summary_a = self.acquire_agent_sources(queries_a, question)
         sources_b, summary_b = self.acquire_agent_sources(queries_b, question)
+
+        # Keep the methods-first findings visible to every agent through the
+        # shared retrieved-source context used by the debate prompts.
+        if REVIEW_PATH:
+            try:
+                with open(REVIEW_PATH, "r", encoding="utf-8") as handle:
+                    review = json.load(handle)
+                guidance = methodology_summary(review)
+                summary_a = f"{summary_a}\n\n{guidance}"
+                summary_b = f"{summary_b}\n\n{guidance}"
+            except (OSError, ValueError):
+                pass
 
         agent_a.citations = sources_a
         agent_b.citations = sources_b
