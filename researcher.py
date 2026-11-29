@@ -38,6 +38,8 @@ class LLMProvider:
         validate_free_mode(self.model_name, self.provider_name)
         self.used_offline_fallback = False
         self.active_provider = None
+        self._gemini_disabled = False
+        self._nvidia_disabled = False
 
     @staticmethod
     def _http_error_detail(error: urllib.error.HTTPError) -> str:
@@ -64,7 +66,7 @@ class LLMProvider:
         Return an explicit unavailable response if neither provider succeeds.
         """
         api_key = os.getenv("GEMINI_API_KEY")
-        if api_key:
+        if api_key and not self._gemini_disabled:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:generateContent"
                 payload = {
@@ -89,12 +91,14 @@ class LLMProvider:
                             self.active_provider = "Gemini"
                             return parts[0]["text"]
             except urllib.error.HTTPError as e:
-                print(f"[LLMProvider] Gemini REST unavailable ({self._http_error_detail(e)}); trying configured fallback.")
+                self._gemini_disabled = True
+                print(f"[LLMProvider] Gemini REST unavailable ({self._http_error_detail(e)}); skipping it for the rest of this run.")
             except Exception as e:
-                print(f"[LLMProvider] Gemini REST unavailable ({type(e).__name__}); trying configured fallback.")
+                self._gemini_disabled = True
+                print(f"[LLMProvider] Gemini REST unavailable ({type(e).__name__}); skipping it for the rest of this run.")
 
         nvidia_key = os.getenv("NVIDIA_API_KEY")
-        if nvidia_key:
+        if nvidia_key and not self._nvidia_disabled:
             try:
                 nvidia_model = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
                 payload = {
@@ -126,9 +130,11 @@ class LLMProvider:
                         return content
                 print("[LLMProvider] NVIDIA NIM returned no message content.")
             except urllib.error.HTTPError as e:
-                print(f"[LLMProvider] NVIDIA NIM unavailable ({self._http_error_detail(e)}); using explicit offline fallback.")
+                self._nvidia_disabled = True
+                print(f"[LLMProvider] NVIDIA NIM unavailable ({self._http_error_detail(e)}); skipping it for the rest of this run.")
             except Exception as e:
-                print(f"[LLMProvider] NVIDIA NIM unavailable ({type(e).__name__}); using explicit offline fallback.")
+                self._nvidia_disabled = True
+                print(f"[LLMProvider] NVIDIA NIM unavailable ({type(e).__name__}); skipping it for the rest of this run.")
 
         self.active_provider = "offline"
         self.used_offline_fallback = True
