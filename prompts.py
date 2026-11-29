@@ -27,7 +27,7 @@ CORE RULES:
    - If 0 valid sources were retrieved or search failed: Confidence MUST be UNDETERMINED, and status MUST be INSUFFICIENT_EVIDENCE.
    - If only reference/low-tier sources: Confidence max PLAUSIBLE.
    - NEVER output CERTAIN or VERY_LIKELY for controversial metaphysical or cosmological claims. CERTAIN is strictly reserved for logical tautologies/mathematical identities.
-  8. Multi-Criteria Worldviews: Only return a numeric score when all 14 criteria are assessed, each has a concise source-based rationale, and the same criterion definitions are applicable. Otherwise omit the numeric assessment. Scores are heuristic summaries, never measurements of truth; do not pre-rank traditions or apply tradition-specific penalties. Include criterion_rationales keyed exactly like criteria_scores.
+  8. Multi-Criteria Worldviews: Only return a numeric score when all 14 criteria are assessed, each has a concise source-based rationale, and the same criterion definitions are applicable. Otherwise omit the numeric assessment. Scores are heuristic summaries, never measurements of truth; do not pre-rank traditions or apply tradition-specific penalties. Include criterion_rationales keyed exactly like criteria_scores. Mark non-comparable criteria as NOT_APPLICABLE and omit the numeric assessment if any criterion is NOT_APPLICABLE.
 9. Method fit: Match methods to claims. Use empirical evidence for empirical claims, historical criticism for historical claims, and argument reconstruction for philosophical claims. Systematic-review terminology requires documented systematic procedures.
 9. Output Format: Strictly output valid JSON.
 """

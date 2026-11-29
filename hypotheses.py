@@ -76,14 +76,7 @@ class HypothesisManager:
         min_score = max(0.0, round(base_score - uncertainty_delta, 1))
         max_score = min(100.0, round(base_score + uncertainty_delta, 1))
 
-        if base_score >= 75.0:
-            rank = "TOP_TIER_COMPETITOR"
-        elif base_score >= 50.0:
-            rank = "VIABLE_ALTERNATIVE"
-        elif base_score >= 30.0:
-            rank = "SPECULATIVE_MODEL"
-        else:
-            rank = "DISFAVORED_HYPOTHESIS"
+        rank = "UNRANKED_SUMMARY"
 
         return base_score, min_score, max_score, rank, perfection_penalty
 
@@ -126,7 +119,9 @@ class HypothesisManager:
         weighted_score = 0.0
 
         for crit in WORLDVIEW_EVALUATION_CRITERIA:
-            val = float(criteria.get(crit, 5.0))  # Arithmetic midpoint; uncertainty widens for missing values.
+            if crit not in criteria:
+                raise ValueError(f"Cannot score an incomplete worldview assessment; missing {crit}.")
+            val = float(criteria[crit])
             val = max(0.0, min(10.0, val))
             w = weights.get(crit, 1.0)
 
@@ -303,7 +298,7 @@ class HypothesisManager:
     def get_worldviews_summary(self) -> str:
         """Returns leaderboard of worldviews with transparent scores and active status."""
         wvs = self.memory.get_worldviews()
-        lines = ["=== WORLDVIEW EVALUATION MATRIX ==="]
+        lines = ["=== WORLDVIEW CANDIDATE INVENTORY ==="]
         for w in wvs:
             lines.append(
                 f"- {w['name']} (Score: {w['score']:.1f}/100 | Status: {w['status']})\n"
@@ -446,43 +441,5 @@ class HypothesisManager:
         self.update_worldview_scores(all_updates)
 
     def align_worldview_leaderboard(self):
-        """Ensures that LEADING_HYPOTHESIS status is strictly assigned to the #1 ranked worldview."""
-        worldviews = [w for w in self.memory.get_worldviews() if w.get("criteria_scores_json")]
-        if not worldviews:
-            return
-        
-        # Sort worldviews by score DESC, plausibility DESC
-        sorted_wvs = sorted(worldviews, key=lambda w: (float(w.get("score", 0)), float(w.get("plausibility", 0))), reverse=True)
-        top_name = sorted_wvs[0]["name"]
-
-        for w in sorted_wvs:
-            name = w["name"]
-            score = float(w.get("score", 50))
-            is_top = (name == top_name)
-            current_status = w.get("status", "")
-
-            if is_top:
-                new_status = "LEADING_HYPOTHESIS"
-            elif current_status == "LEADING_HYPOTHESIS":
-                new_status = "TOP_TIER_COMPETITOR" if score >= 70.0 else "VIABLE_ALTERNATIVE"
-            else:
-                new_status = current_status or ("TOP_TIER_COMPETITOR" if score >= 70.0 else "VIABLE_ALTERNATIVE")
-
-            if new_status != current_status:
-                self.memory.update_worldview(
-                    name=name,
-                    score=score,
-                    status=new_status,
-                    power=w.get("explanatory_power", ""),
-                    coherence=w.get("coherence", ""),
-                    evidence=w.get("key_evidence", ""),
-                    objections=w.get("key_objections", ""),
-                    criteria_scores=w.get("criteria_scores_json", ""),
-                    disconfirmation=w.get("disconfirmation_criteria", ""),
-                    plausibility=float(w.get("plausibility", 70.0)),
-                    coherence_score=float(w.get("coherence_score", 75.0)),
-                    faith_sufficiency_score=float(w.get("faith_sufficiency_score", 60.0)),
-                    rank=w.get("rank", "VIABLE_ALTERNATIVE"),
-                    min_score=float(w.get("min_score", 40.0)),
-                    max_score=float(w.get("max_score", 60.0))
-                )
+        """Retained as a compatibility no-op; numeric summaries never assign winners."""
+        return
