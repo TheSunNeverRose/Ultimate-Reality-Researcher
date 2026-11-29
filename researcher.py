@@ -12,6 +12,7 @@ import json
 import re
 import random
 import urllib.request
+import urllib.error
 from typing import Dict, Any, List, Optional, Tuple
 from config import (
     FREE_MODE, DEFAULT_MODEL, FALLBACK_MODEL, ResearchStage, ConfidenceLevel,
@@ -37,6 +38,25 @@ class LLMProvider:
         validate_free_mode(self.model_name, self.provider_name)
         self.used_offline_fallback = False
         self.active_provider = None
+
+    @staticmethod
+    def _http_error_detail(error: urllib.error.HTTPError) -> str:
+        """Show a short provider error without logging request headers or credentials."""
+        try:
+            payload = json.loads(error.read().decode("utf-8", errors="replace"))
+            if isinstance(payload, dict):
+                detail = payload.get("error", payload.get("detail", payload))
+                if isinstance(detail, dict):
+                    detail = detail.get("message", detail.get("detail", detail.get("code", "")))
+                message = str(detail)
+            else:
+                message = str(payload)
+        except Exception:
+            message = ""
+        message = re.sub(r"nvapi-[A-Za-z0-9_-]+", "[redacted]", message)
+        message = re.sub(r"AQ\.[A-Za-z0-9_-]+", "[redacted]", message)
+        message = " ".join(message.split())
+        return f"HTTP {error.code}" + (f": {message[:240]}" if message else "")
 
     def generate(self, prompt: str, system_instruction: str = SYSTEM_INSTRUCTION) -> str:
         """
@@ -68,6 +88,8 @@ class LLMProvider:
                         if parts and "text" in parts[0]:
                             self.active_provider = "Gemini"
                             return parts[0]["text"]
+            except urllib.error.HTTPError as e:
+                print(f"[LLMProvider] Gemini REST unavailable ({self._http_error_detail(e)}); trying configured fallback.")
             except Exception as e:
                 print(f"[LLMProvider] Gemini REST unavailable ({type(e).__name__}); trying configured fallback.")
 
@@ -103,6 +125,8 @@ class LLMProvider:
                         print(f"[LLMProvider] Gemini unavailable; using NVIDIA NIM ({nvidia_model}).")
                         return content
                 print("[LLMProvider] NVIDIA NIM returned no message content.")
+            except urllib.error.HTTPError as e:
+                print(f"[LLMProvider] NVIDIA NIM unavailable ({self._http_error_detail(e)}); using explicit offline fallback.")
             except Exception as e:
                 print(f"[LLMProvider] NVIDIA NIM unavailable ({type(e).__name__}); using explicit offline fallback.")
 
