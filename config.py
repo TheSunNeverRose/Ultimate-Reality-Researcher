@@ -23,7 +23,7 @@ PROHIBITED_MODELS = [
 ALLOWED_FREE_PROVIDERS = ["gemini-free", "duckduckgo-free", "mock-provider"]
 
 # Primary & Fallback Free Models
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 FALLBACK_MODEL = "gemini-flash-latest"
 
 # Source Quality Tiers
