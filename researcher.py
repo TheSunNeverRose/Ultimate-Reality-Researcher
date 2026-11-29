@@ -51,7 +51,12 @@ class LLMProvider:
             try:
                 self.ai_client = genai.Client(
                     api_key=api_key,
-                    http_options={'headers': {'User-Agent': 'aistudio-build'}}
+                    # The configured gemini-flash-latest alias is available on
+                    # v1beta; google-genai 3.x otherwise defaults to stable v1.
+                    http_options={
+                        'api_version': 'v1beta',
+                        'headers': {'User-Agent': 'aistudio-build'}
+                    }
                 )
             except Exception as e:
                 print(f"[LLMProvider Warning] GenAI client init: {e}")
